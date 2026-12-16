@@ -15,6 +15,37 @@ def _effective_risks(row):
         if row["metrics"][name]["reliable"]
     }
 
+def _customer_risks(report):
+    return {
+        name: risk.risk_from_snapshot(
+            report["threshold_snapshot"],
+            name,
+            metrics._f(report[metrics.QA_METRIC_FIELD[name]]),
+        )
+        for name in METRICS
+    }
+
+def customer_red():
+    findings = []
+    for vip in metrics.vip_customers():
+        cid = vip["erp_customer_id"]
+        report = metrics.latest_report(cid)
+        if not report:
+            continue
+        risks = _customer_risks(report)
+        red_metrics = [name for name in METRICS if risks[name] == "R"]
+        if not red_metrics:
+            continue
+        findings.append(
+            {
+                "rule": "customer_red",
+                "erp_customer_id": cid,
+                "display_name": vip["display_name"],
+                "red_metrics": red_metrics,
+            }
+        )
+    return findings
+
 def green_customer_red_model(matrix):
     findings = []
     for vip in metrics.vip_customers():
@@ -22,15 +53,7 @@ def green_customer_red_model(matrix):
         report = metrics.latest_report(cid)
         if not report:
             continue
-        customer_risks = [
-            risk.risk_from_snapshot(
-                report["threshold_snapshot"],
-                name,
-                metrics._f(report[metrics.QA_METRIC_FIELD[name]]),
-            )
-            for name in METRICS
-        ]
-        if any(r != "G" for r in customer_risks):
+        if any(r != "G" for r in _customer_risks(report).values()):
             continue
         red_models = []
         for row in matrix["rows"]:
@@ -180,7 +203,8 @@ def build_quality_findings():
         "period": matrix["period"],
         "trend_steps": TREND_STEPS,
         "findings": (
-            green_customer_red_model(matrix)
+            customer_red()
+            + green_customer_red_model(matrix)
             + same_model_split(matrix)
             + shared_model_multi_warning(matrix)
             + customer_trend_worse()

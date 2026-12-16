@@ -88,6 +88,12 @@ def build_quality_reading_facts(findings_result=None):
 
     qual_lines = []
 
+    rows = by_rule.get("customer_red", [])
+    if rows:
+        parts = ["客戶 %s 整體的 %s 是%s" % (need_name(f["display_name"]), "、".join(f["red_metrics"]), need_mark("R"))
+                 for f in rows]
+        qual_lines.append("【句】（客戶整體指標有紅燈）%s。" % "，".join(parts))
+
     rows = by_rule.get("green_customer_red_model", [])
     if rows:
         parts = []
@@ -175,7 +181,9 @@ def _expectations(findings_result):
 
     for f in findings_result.get("findings", []):
         rule = f["rule"]
-        if rule == "green_customer_red_model":
+        if rule == "customer_red":
+            add(f["display_name"], "R", f["red_metrics"])
+        elif rule == "green_customer_red_model":
             add(f["display_name"])
             for m in f["models"]:
                 add(m["model"], "R", m["red_metrics"])
