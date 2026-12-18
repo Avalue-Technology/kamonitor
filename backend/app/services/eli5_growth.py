@@ -15,18 +15,18 @@ SHARE_THRESHOLD_PCT = 5.0
 RELATIVE_GROWTH_THRESHOLD_PP = 0.0
 
 def _company_revenue_total(start, end):
-    row = db.query_one(
-        "SELECT COALESCE(SUM(si.amount_usd), 0) AS revenue "
+    rows = db.query(
+        "SELECT si.amount_usd "
         "FROM erp_sales_order_item si JOIN erp_sales_order o ON si.order_no = o.order_no "
         "WHERE o.order_date BETWEEN %s AND %s",
         (start, end),
     )
-    return float(row["revenue"]) if row else 0.0
+    return float(sum(r["amount_usd"] for r in rows if r["amount_usd"] is not None))
 
 def _gross_margin_pct(erp_customer_id):
     try:
-        row = db.query_one(
-            "SELECT SUM(oi.unit_cost_usd * oi.qty) cost, SUM(oi.amount_usd) amt "
+        items = db.query(
+            "SELECT oi.unit_cost_usd, oi.qty, oi.amount_usd "
             "FROM erp_sales_order_item oi "
             "JOIN erp_sales_order o ON o.order_no = oi.order_no "
             "WHERE o.erp_customer_id=%s AND o.order_date>=%s AND o.order_date<=%s "
@@ -39,12 +39,10 @@ def _gross_margin_pct(erp_customer_id):
             erp_customer_id,
         )
         return None
-    if not row:
-        return None
-    amt = float(row["amt"] or 0)
+    amt = float(sum(r["amount_usd"] for r in items if r["amount_usd"] is not None))
     if amt <= 0:
         return None
-    cost = float(row["cost"] or 0)
+    cost = float(sum(r["unit_cost_usd"] * r["qty"] for r in items if r["qty"] is not None))
     return round((1.0 - cost / amt) * 100.0, 1)
 
 def _quadrant(share_pct, relative_pp):
@@ -58,8 +56,8 @@ def _quadrant(share_pct, relative_pp):
 
 def _all_accounts():
     return db.query(
-        "SELECT ec.erp_customer_id, ec.account_id, a.AccountName "
-        "FROM erp_customer ec JOIN Account a ON a.AccountID = ec.account_id"
+        "SELECT ec.erp_customer_id, ec.account_id, a.account_name "
+        "FROM erp_customer ec JOIN account a ON a.account_id = ec.account_id"
     )
 
 def build_growth_matrix(lang="zh-TW"):

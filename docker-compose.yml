@@ -1,18 +1,18 @@
 services:
   db:
-    image: mysql:8.4
+    image: postgres:17
     environment:
-      MYSQL_ROOT_PASSWORD: kamonitor-root
-      MYSQL_DATABASE: kamonitor
-      MYSQL_USER: kamonitor
-      MYSQL_PASSWORD: kamonitor
-    command: ["--character-set-server=utf8mb4", "--collation-server=utf8mb4_unicode_ci"]
+      POSTGRES_DB: kamonitor
+      POSTGRES_USER: kamonitor
+      POSTGRES_PASSWORD: kamonitor
+      # ICU root collation: list ordering (ties included) matches the data's source database.
+      POSTGRES_INITDB_ARGS: "--locale-provider=icu --icu-locale=und --encoding=UTF8"
     volumes:
       # The demo data (kamonitor_demo.sql.gz) is imported on the first start only.
       - ./db:/docker-entrypoint-initdb.d:ro
-      - db-data:/var/lib/mysql
+      - db-data:/var/lib/postgresql/data
     healthcheck:
-      test: ["CMD", "mysqladmin", "ping", "-h", "127.0.0.1", "-ukamonitor", "-pkamonitor"]
+      test: ["CMD", "pg_isready", "-h", "127.0.0.1", "-U", "kamonitor", "-d", "kamonitor"]
       interval: 5s
       timeout: 5s
       retries: 60
@@ -20,10 +20,10 @@ services:
   app:
     build: .
     environment:
-      MYSQL_CRM_HOST: db
-      MYSQL_CRM_DATABASE: kamonitor
-      MYSQL_CRM_USERNAME: kamonitor
-      MYSQL_CRM_PASSWORD: kamonitor
+      PG_HOST: db
+      PG_DATABASE: kamonitor
+      PG_USERNAME: kamonitor
+      PG_PASSWORD: kamonitor
       # Optional: an OpenAI-compatible LLM endpoint enables the "Regenerate" buttons.
       # Set these in a .env file next to this compose file (see README).
       LLM_API_BASE: ${LLM_API_BASE:-}

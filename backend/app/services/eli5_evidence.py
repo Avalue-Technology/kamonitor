@@ -120,7 +120,7 @@ def _orders_vs_shipments(vip):
 def _scorecard(vip):
     erp_customer_id = vip["erp_customer_id"]
     plans = db.query(
-        "SELECT plan_revenue_usd, plan_gross_margin_pct FROM kam_customer_plan "
+        "SELECT plan_revenue_usd, plan_gross_margin_pct FROM customer_plan "
         "WHERE erp_customer_id=%s AND plan_year=%s",
         (erp_customer_id, eli5.TTM_END.year),
     )
@@ -207,11 +207,11 @@ def _pipeline_vs_orders(vip):
     op_rows = []
     for r in eli5.open_opportunity_rows(account_id):
         op_rows.append({
-            "opportunity_id": r["OpportunityID"],
-            "subject": r["Subject"],
-            "phase": r["SalesCyclePhase"],
-            "close_date": r["ExpectedProcessingEndDate"].date(),
-            "amount_usd": float(r["ExpectedAmountUSD"]),
+            "opportunity_id": r["opportunity_id"],
+            "subject": r["subject"],
+            "phase": r["sales_cycle_phase"],
+            "close_date": r["expected_processing_end_date"].date(),
+            "amount_usd": float(r["expected_amount_usd"]),
         })
     pipeline_section = {
         "key": "pipeline",
@@ -261,13 +261,13 @@ def _won_vs_lost(vip):
     account_id = vip.get("account_id")
     rows = []
     for r in eli5.won_lost_rows(account_id):
-        status = r["LifeCycleStatusCodeText"]
+        status = r["life_cycle_status_code_text"]
         rows.append({
-            "opportunity_id": r["OpportunityID"],
-            "subject": r["Subject"],
-            "reason": r["ResultReasonCodeText"] or "",
-            "close_date": r["ExpectedProcessingEndDate"].date(),
-            "amount_usd": float(r["ExpectedAmountUSD"]),
+            "opportunity_id": r["opportunity_id"],
+            "subject": r["subject"],
+            "reason": r["result_reason_code_text"] or "",
+            "close_date": r["expected_processing_end_date"].date(),
+            "amount_usd": float(r["expected_amount_usd"]),
             "group": "won" if status == "Won" else "lost",
         })
     won_amt = eli5._sum_amount([r for r in rows if r["group"] == "won"], "amount_usd")

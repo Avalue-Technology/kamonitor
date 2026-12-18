@@ -4,6 +4,7 @@ import { useRouter } from 'vue-router'
 import { useI18n } from 'vue-i18n'
 import { getEli5QaOverview, getEli5GrowthMatrix, getEli5ModelMatrix } from '../api/endpoints'
 import { useAsync } from '../composables/useAsync'
+import { formatNum } from '../utils/format'
 import EmptyState from '../components/EmptyState.vue'
 import Eli5Hero from '../components/Eli5Hero.vue'
 import Eli5QaBubble from '../components/Eli5QaBubble.vue'
@@ -97,7 +98,7 @@ const showGrowthPanel = computed(() => salesReadingOn.value && !!growthData.valu
 
 const companyYoyNote = computed(() => {
   if (!growthData.value || growthData.value.company_yoy_pct === null || growthData.value.company_yoy_pct === undefined) return ''
-  return t('eli5.overview.growthCompanyYoy', { pct: growthData.value.company_yoy_pct.toFixed(1) })
+  return t('eli5.overview.growthCompanyYoy', { pct: formatNum(growthData.value.company_yoy_pct, 1) })
 })
 </script>
 

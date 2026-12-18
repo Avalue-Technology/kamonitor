@@ -171,6 +171,13 @@ onBeforeUnmount(() => {
             :class="{ active: locale === 'en' }"
             @click="setLocale('en')"
           >{{ t('nav.language.enLabel') }}</button>
+          <span class="lang-sep">|</span>
+          <button
+            type="button"
+            class="lang-btn"
+            :class="{ active: locale === 'de' }"
+            @click="setLocale('de')"
+          >{{ t('nav.language.deLabel') }}</button>
         </div>
       </div>
     </header>

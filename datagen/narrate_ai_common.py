@@ -11,7 +11,7 @@ import time
 from collections import Counter, defaultdict
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
-from db import get_crm_connection
+from db import get_showcase_connection
 from llm import complete, LLMError, LLM_MODEL, _CHAT_COMPLETIONS_URL
 from narrate_text_utils import ensure_terminal_period
 from narrate_text_utils import (
@@ -58,7 +58,7 @@ __all__ = [
     "clean_text", "FORBIDDEN_RESIDUAL_RE_STRICT", "TAG_RE", "parse_response",
     "_round_robin_assign", "INDUSTRY_CN", "CUSTOMER_MODEL_CN", "BUSINESS_IDENTITY_CN",
     "complete", "LLMError", "LLM_MODEL", "_CHAT_COMPLETIONS_URL",
-    "get_crm_connection", "be_metrics", "be_signals", "be_odm",
+    "get_showcase_connection", "be_metrics", "be_signals", "be_odm",
     "be_odm_catalog", "be_signals_router", "be_risk", "be_db",
     "be_eli5_qa", "be_eli5",
 ]
@@ -449,7 +449,7 @@ def _signal_numeric_facts(fr, stype, ev):
 
 def fetch_signal_rows(erp_customer_id):
     return be_db.query(
-        "SELECT signal_id, signal_type, severity, evidence FROM kam_cross_signal WHERE erp_customer_id = %s "
+        "SELECT signal_id, signal_type, severity, evidence FROM cross_signal WHERE erp_customer_id = %s "
         "ORDER BY severity DESC",
         (erp_customer_id,),
     )
@@ -776,15 +776,15 @@ def local_validate_content(content_with_tokens, final_content, lo, hi, meta, is_
 def write_narrative(scope, erp_customer_id, narrative_type, content, fact_json, model_name, endpoint, elapsed_ms):
     scope_key = erp_customer_id if erp_customer_id else "portfolio"
     now = datetime.datetime.now()
-    conn = get_crm_connection()
+    conn = get_showcase_connection()
     try:
         with conn.cursor() as cur:
             cur.execute(
-                "DELETE FROM kam_ai_narrative WHERE scope=%s AND narrative_type=%s AND erp_customer_id <=> %s",
+                "DELETE FROM ai_narrative WHERE scope=%s AND narrative_type=%s AND erp_customer_id IS NOT DISTINCT FROM %s",
                 (scope, narrative_type, erp_customer_id),
             )
             cur.execute(
-                "INSERT INTO kam_ai_narrative "
+                "INSERT INTO ai_narrative "
                 "(scope, erp_customer_id, narrative_type, scope_key, period, content, fact_json, "
                 " model_name, endpoint, elapsed_ms, generated_at) "
                 "VALUES (%s,%s,%s,%s,NULL,%s,%s,%s,%s,%s,%s)",
@@ -803,11 +803,11 @@ def write_narrative(scope, erp_customer_id, narrative_type, content, fact_json, 
     return now
 
 def write_run_log(scope, scope_key, model_name, endpoint, elapsed_ms, fact_count, success, generated_at):
-    conn = get_crm_connection()
+    conn = get_showcase_connection()
     try:
         with conn.cursor() as cur:
             cur.execute(
-                "INSERT INTO kam_ai_run_log "
+                "INSERT INTO ai_run_log "
                 "(scope, scope_key, model_name, endpoint, elapsed_ms, fact_count, generated_at, "
                 " prompt_tokens, completion_tokens, latency_ms, success, run_at) "
                 "VALUES (%s,%s,%s,%s,%s,%s,%s,NULL,NULL,%s,%s,%s)",

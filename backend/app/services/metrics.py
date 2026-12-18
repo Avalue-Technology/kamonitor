@@ -1,8 +1,9 @@
 import datetime
+import decimal
 import json
 import logging
 import statistics
-from collections import defaultdict
+from collections import Counter, defaultdict
 
 from .. import db
 from .. import risk as risk_mod
@@ -53,10 +54,10 @@ def _is_excluded_reason(text):
     return "duplicate" in lowered or "error" in lowered
 
 def vip_customers():
-    return db.query("SELECT * FROM kam_vip_customer ORDER BY sort_order")
+    return db.query("SELECT * FROM vip_customer ORDER BY sort_order")
 
 def vip_customer(erp_customer_id):
-    return db.query_one("SELECT * FROM kam_vip_customer WHERE erp_customer_id = %s", (erp_customer_id,))
+    return db.query_one("SELECT * FROM vip_customer WHERE erp_customer_id = %s", (erp_customer_id,))
 
 def portfolio_ttm_revenue_total():
     return sum(ttm_revenue_summary(v["erp_customer_id"])["ttm_revenue_usd"] for v in vip_customers())
@@ -67,8 +68,8 @@ def erp_customer(erp_customer_id):
 def account_profile(account_id):
     try:
         row = db.query_one(
-            "SELECT CustomerModel, BusinessIdentity, Industry, CooperationSince, Note, ParentGroup "
-            "FROM Account WHERE AccountID = %s",
+            "SELECT customer_model, business_identity, industry, cooperation_since, note, parent_group "
+            "FROM account WHERE account_id = %s",
             (account_id,),
         )
     except Exception:
@@ -84,25 +85,28 @@ def account_profile(account_id):
             "note": None,
             "parent_group": None,
         }
-    since = row["CooperationSince"]
+    since = row["cooperation_since"]
     years = None
     if since:
         if isinstance(since, datetime.datetime):
             since = since.date()
         years = round((COOPERATION_REFERENCE_DATE - since).days / 365.25, 1)
     return {
-        "customer_model": row["CustomerModel"],
-        "business_identity": row["BusinessIdentity"],
-        "industry": row["Industry"],
-        "parent_group": row["ParentGroup"],
+        "customer_model": row["customer_model"],
+        "business_identity": row["business_identity"],
+        "industry": row["industry"],
+        "parent_group": row["parent_group"],
         "cooperation_since": since,
         "cooperation_years": years,
-        "note": row["Note"],
+        "note": row["note"],
     }
+
+def _sum_field(rows, field):
+    return sum((r[field] for r in rows if r[field] is not None), decimal.Decimal(0))
 
 def revenue_between_orders(erp_customer_id, start, end, model=None):
     sql = (
-        "SELECT COALESCE(SUM(si.amount_usd), 0) AS revenue "
+        "SELECT si.amount_usd "
         "FROM erp_sales_order_item si JOIN erp_sales_order o ON si.order_no = o.order_no "
         "WHERE o.erp_customer_id = %s AND o.order_date BETWEEN %s AND %s"
     )
@@ -110,12 +114,11 @@ def revenue_between_orders(erp_customer_id, start, end, model=None):
     if model:
         sql += " AND si.model = %s"
         params.append(model)
-    row = db.query_one(sql, params)
-    return float(row["revenue"]) if row else 0.0
+    return float(_sum_field(db.query(sql, params), "amount_usd"))
 
 def shipped_revenue_between(erp_customer_id, start, end, model=None):
     sql = (
-        "SELECT COALESCE(SUM(si.amount_usd), 0) AS revenue "
+        "SELECT si.amount_usd "
         "FROM erp_shipment_item si JOIN erp_shipment s ON si.delivery_no = s.delivery_no "
         "WHERE s.erp_customer_id = %s AND s.ship_date BETWEEN %s AND %s"
     )
@@ -123,8 +126,7 @@ def shipped_revenue_between(erp_customer_id, start, end, model=None):
     if model:
         sql += " AND si.model = %s"
         params.append(model)
-    row = db.query_one(sql, params)
-    return float(row["revenue"]) if row else 0.0
+    return float(_sum_field(db.query(sql, params), "amount_usd"))
 
 def yoy_pct(current, previous):
     if previous is None or previous == 0:
@@ -144,24 +146,35 @@ def ttm_revenue_summary(erp_customer_id, model=None):
     }
 
 def revenue_by_model_orders(erp_customer_id, start, end):
-    rows = db.query(
-        "SELECT si.model AS model, COALESCE(SUM(si.amount_usd), 0) AS revenue, "
-        "COUNT(DISTINCT si.order_no) AS order_count "
+    items = db.query(
+        "SELECT si.model, si.order_no, si.amount_usd "
         "FROM erp_sales_order_item si JOIN erp_sales_order o ON si.order_no = o.order_no "
-        "WHERE o.erp_customer_id = %s AND o.order_date BETWEEN %s AND %s "
-        "GROUP BY si.model",
+        "WHERE o.erp_customer_id = %s AND o.order_date BETWEEN %s AND %s",
         (erp_customer_id, start, end),
     )
-    return {r["model"]: r for r in rows}
+    out = {}
+    for model in sorted({r["model"] for r in items}, key=lambda m: (m is None, (m or "").casefold())):
+        m_items = [r for r in items if r["model"] == model]
+        out[model] = {
+            "model": model,
+            "revenue": _sum_field(m_items, "amount_usd"),
+            "order_count": len({r["order_no"] for r in m_items}),
+        }
+    return out
 
 def last_ship_date_by_model(erp_customer_id):
-    rows = db.query(
-        "SELECT si.model AS model, MAX(s.ship_date) AS last_ship_date "
+    last = {}
+    for r in db.query(
+        "SELECT si.model, s.ship_date "
         "FROM erp_shipment_item si JOIN erp_shipment s ON si.delivery_no = s.delivery_no "
-        "WHERE s.erp_customer_id = %s GROUP BY si.model",
+        "WHERE s.erp_customer_id = %s",
         (erp_customer_id,),
-    )
-    return {r["model"]: r["last_ship_date"] for r in rows}
+    ):
+        d = r["ship_date"]
+        last.setdefault(r["model"], None)
+        if d is not None and (last[r["model"]] is None or d > last[r["model"]]):
+            last[r["model"]] = d
+    return last
 
 def revenue_by_quarter_by_model(erp_customer_id, quarters_back=12):
     start = _quarter_start(_quarter_floor(TTM_END, quarters_back - 1))
@@ -228,12 +241,11 @@ def _revenue_between_orders_multi(erp_customer_ids, start, end):
         return 0.0
     placeholders = ",".join(["%s"] * len(erp_customer_ids))
     sql = (
-        f"SELECT COALESCE(SUM(si.amount_usd), 0) AS revenue "
+        f"SELECT si.amount_usd "
         f"FROM erp_sales_order_item si JOIN erp_sales_order o ON si.order_no = o.order_no "
         f"WHERE o.erp_customer_id IN ({placeholders}) AND o.order_date BETWEEN %s AND %s"
     )
-    row = db.query_one(sql, (*erp_customer_ids, start, end))
-    return float(row["revenue"]) if row else 0.0
+    return float(_sum_field(db.query(sql, (*erp_customer_ids, start, end)), "amount_usd"))
 
 def _3mma_yoy_points(revenue_fn, months, end_year, end_month):
     points = []
@@ -292,13 +304,13 @@ def portfolio_rolling_3mma_yoy_series(months=18):
 
 def open_opportunities(account_id):
     rows = db.query(
-        "SELECT ExpectedAmountUSD FROM Opportunity "
-        "WHERE AccountID = %s AND LifeCycleStatusCodeText IN ('Open','In Process')",
+        "SELECT expected_amount_usd FROM opportunity "
+        "WHERE account_id = %s AND life_cycle_status_code_text IN ('Open','In Process')",
         (account_id,),
     )
     total = len(rows)
-    filled = [r for r in rows if r["ExpectedAmountUSD"] is not None]
-    amount_usd = sum(float(r["ExpectedAmountUSD"]) for r in filled)
+    filled = [r for r in rows if r["expected_amount_usd"] is not None]
+    amount_usd = sum(float(r["expected_amount_usd"]) for r in filled)
     return {
         "open_opportunity_count": total,
         "open_opportunity_amount": round(amount_usd, 2),
@@ -309,33 +321,32 @@ def open_opportunities(account_id):
 def won_rate(account_id, since=None):
     since = since or TWO_YEARS_AGO
     rows = db.query(
-        "SELECT LifeCycleStatusCodeText, ResultReasonCodeText FROM Opportunity "
-        "WHERE AccountID = %s AND LifeCycleStatusCodeText IN ('Won','Lost','Stopped') "
-        "AND ExpectedProcessingStartDate >= %s",
+        "SELECT life_cycle_status_code_text, result_reason_code_text FROM opportunity "
+        "WHERE account_id = %s AND life_cycle_status_code_text IN ('Won','Lost','Stopped') "
+        "AND expected_processing_start_date >= %s",
         (account_id, since),
     )
-    rows = [r for r in rows if not _is_excluded_reason(r["ResultReasonCodeText"])]
+    rows = [r for r in rows if not _is_excluded_reason(r["result_reason_code_text"])]
     closed = len(rows)
-    won = sum(1 for r in rows if r["LifeCycleStatusCodeText"] == "Won")
+    won = sum(1 for r in rows if r["life_cycle_status_code_text"] == "Won")
     pct = round(won / closed * 100, 1) if closed else None
     return {"won_rate_pct": pct, "closed_count": closed, "won_count": won}
 
 def new_opportunities_count(account_id, start, end):
-    row = db.query_one(
-        "SELECT COUNT(*) c FROM Opportunity WHERE AccountID = %s "
-        "AND ExpectedProcessingStartDate >= %s AND ExpectedProcessingStartDate < %s",
+    return len(db.query(
+        "SELECT opportunity_id FROM opportunity WHERE account_id = %s "
+        "AND expected_processing_start_date >= %s AND expected_processing_start_date < %s",
         (account_id, start, end),
-    )
-    return row["c"] if row else 0
+    ))
 
 def days_since_last_opportunity(account_id):
-    row = db.query_one(
-        "SELECT MAX(ExpectedProcessingStartDate) mx FROM Opportunity WHERE AccountID = %s",
+    dates = [r["d"] for r in db.query(
+        "SELECT expected_processing_start_date d FROM opportunity WHERE account_id = %s",
         (account_id,),
-    )
-    if not row or not row["mx"]:
+    ) if r["d"] is not None]
+    if not dates:
         return None
-    last = row["mx"]
+    last = max(dates)
     if isinstance(last, datetime.datetime):
         last = last.date()
     return (TODAY - last).days
@@ -360,13 +371,13 @@ def opportunity_creation_rate(account_id):
         q_start = _quarter_floor(TODAY, n)
         q_end = _quarter_end(q_start)
         rows = db.query(
-            "SELECT ExpectedAmountUSD FROM Opportunity WHERE AccountID = %s "
-            "AND ExpectedProcessingStartDate >= %s AND ExpectedProcessingStartDate <= %s",
+            "SELECT expected_amount_usd FROM opportunity WHERE account_id = %s "
+            "AND expected_processing_start_date >= %s AND expected_processing_start_date <= %s",
             (account_id, q_start, q_end),
         )
         count = len(rows)
-        filled = [r for r in rows if r["ExpectedAmountUSD"] is not None]
-        amount_usd = sum(float(r["ExpectedAmountUSD"]) for r in filled)
+        filled = [r for r in rows if r["expected_amount_usd"] is not None]
+        amount_usd = sum(float(r["expected_amount_usd"]) for r in filled)
         quarters.append(
             {
                 "quarter": _quarter_label(q_start),
@@ -482,9 +493,9 @@ def weighted_pipeline_6m(account_id):
     boundaries = _six_month_buckets()
     win_start, win_end = boundaries[0], boundaries[6] - datetime.timedelta(days=1)
     rows = db.query(
-        "SELECT OpportunityID, SalesCyclePhase, ExpectedAmountUSD, ExpectedProcessingEndDate "
-        "FROM Opportunity WHERE AccountID = %s AND LifeCycleStatusCodeText IN ('Open','In Process') "
-        "AND ExpectedProcessingEndDate BETWEEN %s AND %s",
+        "SELECT opportunity_id, sales_cycle_phase, expected_amount_usd, expected_processing_end_date "
+        "FROM opportunity WHERE account_id = %s AND life_cycle_status_code_text IN ('Open','In Process') "
+        "AND expected_processing_end_date BETWEEN %s AND %s",
         (account_id, win_start, win_end),
     )
     monthly = {
@@ -497,15 +508,15 @@ def weighted_pipeline_6m(account_id):
     unpriced_phase_count = 0
     unbucketed_count = 0
     for r in rows:
-        amount_usd = float(r["ExpectedAmountUSD"]) if r["ExpectedAmountUSD"] is not None else None
-        prob = STAGE_PROBABILITY_ASSUMED.get(r["SalesCyclePhase"])
+        amount_usd = float(r["expected_amount_usd"]) if r["expected_amount_usd"] is not None else None
+        prob = STAGE_PROBABILITY_ASSUMED.get(r["sales_cycle_phase"])
         if prob is None:
             unpriced_phase_count += 1
             logger.warning(
-                "weighted_pipeline_6m: 未知的 SalesCyclePhase=%s（OpportunityID=%s），"
-                "這筆不計入加權管線", r["SalesCyclePhase"], r["OpportunityID"],
+                "weighted_pipeline_6m: 未知的 sales_cycle_phase=%s（opportunity_id=%s），"
+                "這筆不計入加權管線", r["sales_cycle_phase"], r["opportunity_id"],
             )
-        end_date = r["ExpectedProcessingEndDate"]
+        end_date = r["expected_processing_end_date"]
         if isinstance(end_date, datetime.datetime):
             end_date = end_date.date()
         month_idx = _month_bucket_index(end_date, boundaries) if end_date else None
@@ -582,9 +593,9 @@ def pipeline_coverage_multiple(erp_customer_id, account_id, pipeline=None):
 
 def sales_cycle_avg_days_by_type():
     rows = db.query(
-        "SELECT SalesCycle, ExpectedProcessingStartDate AS start_date, ExpectedProcessingEndDate AS end_date "
-        "FROM Opportunity WHERE LifeCycleStatusCodeText IN ('Won','Lost','Stopped') "
-        "AND ExpectedProcessingStartDate IS NOT NULL AND ExpectedProcessingEndDate IS NOT NULL"
+        "SELECT sales_cycle, expected_processing_start_date AS start_date, expected_processing_end_date AS end_date "
+        "FROM opportunity WHERE life_cycle_status_code_text IN ('Won','Lost','Stopped') "
+        "AND expected_processing_start_date IS NOT NULL AND expected_processing_end_date IS NOT NULL"
     )
     by_cycle = defaultdict(list)
     for r in rows:
@@ -592,7 +603,7 @@ def sales_cycle_avg_days_by_type():
         end = r["end_date"].date() if isinstance(r["end_date"], datetime.datetime) else r["end_date"]
         days = (end - start).days
         if days >= 0:
-            by_cycle[r["SalesCycle"]].append(days)
+            by_cycle[r["sales_cycle"]].append(days)
     return {
         cycle: {"avg_days": round(sum(d) / len(d), 1), "sample_count": len(d)}
         for cycle, d in by_cycle.items()
@@ -601,9 +612,9 @@ def sales_cycle_avg_days_by_type():
 def open_deals_with_age(account_id):
     baseline = sales_cycle_avg_days_by_type()
     rows = db.query(
-        "SELECT OpportunityID, Subject, Product, SalesCycle, SalesCyclePhase, "
-        "ExpectedProcessingStartDate AS start_date, ExpectedAmountUSD "
-        "FROM Opportunity WHERE AccountID = %s AND LifeCycleStatusCodeText IN ('Open','In Process')",
+        "SELECT opportunity_id, subject, product, sales_cycle, sales_cycle_phase, "
+        "expected_processing_start_date AS start_date, expected_amount_usd "
+        "FROM opportunity WHERE account_id = %s AND life_cycle_status_code_text IN ('Open','In Process')",
         (account_id,),
     )
     items = []
@@ -620,20 +631,20 @@ def open_deals_with_age(account_id):
         else:
             days_open = (TODAY - start).days
             days_until_start = None
-        cyc = baseline.get(r["SalesCycle"])
+        cyc = baseline.get(r["sales_cycle"])
         avg_days = cyc["avg_days"] if cyc else None
         sample_count = cyc["sample_count"] if cyc else 0
         multiple = round(days_open / avg_days, 2) if (avg_days and days_open is not None) else None
-        amount_usd = float(r["ExpectedAmountUSD"]) if r["ExpectedAmountUSD"] is not None else None
-        display_label = r["Product"] or r["Subject"] or f"Opportunity #{r['OpportunityID']}"
+        amount_usd = float(r["expected_amount_usd"]) if r["expected_amount_usd"] is not None else None
+        display_label = r["product"] or r["subject"] or f"opportunity #{r['opportunity_id']}"
         items.append(
             {
-                "opportunity_id": r["OpportunityID"],
-                "subject": r["Subject"],
-                "product": r["Product"],
+                "opportunity_id": r["opportunity_id"],
+                "subject": r["subject"],
+                "product": r["product"],
                 "display_label": display_label,
-                "sales_cycle": r["SalesCycle"],
-                "sales_cycle_phase": r["SalesCyclePhase"],
+                "sales_cycle": r["sales_cycle"],
+                "sales_cycle_phase": r["sales_cycle_phase"],
                 "start_date": start,
                 "days_open": days_open,
                 "same_type_avg_cycle_days": avg_days,
@@ -667,29 +678,37 @@ def _major_project_days_since_update(notes_latest, analysis_latest):
 
 def major_projects(account_id):
     rows = db.query(
-        "SELECT o.OpportunityID, o.Subject, o.Product, o.SalesCycle, "
-        "o.LifeCycleStatusCodeText, o.ExpectedAmountUSD, "
-        "(SELECT MAX(t.UpdatedOn) FROM OpportunityTextCollection t "
-        " WHERE t.OpportunityID = o.OpportunityID) AS notes_latest, "
-        "(SELECT MAX(a.IssueDate) FROM OpportunityAnalysis a "
-        " WHERE a.OpportunityID = o.OpportunityID) AS analysis_latest "
-        "FROM Opportunity o WHERE o.AccountID = %s AND o.IsMajorProject = 1 "
-        "ORDER BY o.OpportunityID",
+        "SELECT o.opportunity_id, o.subject, o.product, o.sales_cycle, "
+        "o.life_cycle_status_code_text, o.expected_amount_usd "
+        "FROM opportunity o WHERE o.account_id = %s AND o.is_major_project = 1 "
+        "ORDER BY o.opportunity_id",
         (account_id,),
     )
+    ids = [r["opportunity_id"] for r in rows]
+    notes_latest, analysis_latest = {}, {}
+    if ids:
+        ph = ",".join(["%s"] * len(ids))
+        for table, col, target in (("opportunity_text_collection", "updated_on", notes_latest),
+                                   ("opportunity_analysis", "issue_date", analysis_latest)):
+            for x in db.query(f"SELECT opportunity_id, {col} d FROM {table} WHERE opportunity_id IN ({ph})", tuple(ids)):
+                if x["d"] is not None and (x["opportunity_id"] not in target or x["d"] > target[x["opportunity_id"]]):
+                    target[x["opportunity_id"]] = x["d"]
+    for r in rows:
+        r["notes_latest"] = notes_latest.get(r["opportunity_id"])
+        r["analysis_latest"] = analysis_latest.get(r["opportunity_id"])
     items = []
     for r in rows:
         days = _major_project_days_since_update(r["notes_latest"], r["analysis_latest"])
-        is_closed = r["LifeCycleStatusCodeText"] in CLOSED_STATUSES
-        amount_usd = float(r["ExpectedAmountUSD"]) if r["ExpectedAmountUSD"] is not None else None
-        display_label = r["Product"] or r["Subject"] or f"Opportunity #{r['OpportunityID']}"
+        is_closed = r["life_cycle_status_code_text"] in CLOSED_STATUSES
+        amount_usd = float(r["expected_amount_usd"]) if r["expected_amount_usd"] is not None else None
+        display_label = r["product"] or r["subject"] or f"opportunity #{r['opportunity_id']}"
         items.append(
             {
-                "opportunity_id": r["OpportunityID"],
+                "opportunity_id": r["opportunity_id"],
                 "display_label": display_label,
-                "product": r["Product"],
-                "sales_cycle": r["SalesCycle"],
-                "life_cycle_status": r["LifeCycleStatusCodeText"],
+                "product": r["product"],
+                "sales_cycle": r["sales_cycle"],
+                "life_cycle_status": r["life_cycle_status_code_text"],
                 "amount_usd": round(amount_usd, 2) if amount_usd is not None else None,
                 "days_since_last_update": days,
                 "is_stalled": None if is_closed else (
@@ -706,10 +725,10 @@ HIGH_EFFORT_DEAL_MAX_AGE_DAYS_LARGE = 600
 
 def significant_open_deal_amount_threshold_usd():
     rows = db.query(
-        "SELECT ExpectedAmountUSD FROM Opportunity "
-        "WHERE LifeCycleStatusCodeText IN ('Open','In Process') AND ExpectedAmountUSD IS NOT NULL"
+        "SELECT expected_amount_usd FROM opportunity "
+        "WHERE life_cycle_status_code_text IN ('Open','In Process') AND expected_amount_usd IS NOT NULL"
     )
-    amounts = sorted(float(r["ExpectedAmountUSD"]) for r in rows)
+    amounts = sorted(float(r["expected_amount_usd"]) for r in rows)
     if len(amounts) < 4:
         return None
     return statistics.quantiles(amounts, n=4)[2]
@@ -764,21 +783,21 @@ def open_deal_health_buckets(account_id, significant_amount_threshold=None):
     items_by_id = {it["opportunity_id"]: it for it in open_deals["items"]}
 
     rows = db.query(
-        "SELECT OpportunityID, ExpectedAmountUSD FROM Opportunity "
-        "WHERE AccountID = %s AND LifeCycleStatusCodeText IN ('Open','In Process')",
+        "SELECT opportunity_id, expected_amount_usd FROM opportunity "
+        "WHERE account_id = %s AND life_cycle_status_code_text IN ('Open','In Process')",
         (account_id,),
     )
 
     buckets = {k: {"count": 0, "amount_usd": 0.0} for k in ("advancing", "long_running", "unclassified")}
     items_for_bucket = {"advancing": [], "long_running": []}
     for r in rows:
-        item = items_by_id.get(r["OpportunityID"])
+        item = items_by_id.get(r["opportunity_id"])
         if item is not None:
             bucket = classify_open_deal(item, significant_amount_threshold)
             amount = item.get("amount_usd")
         else:
             bucket = classify_open_deal({"days_open": None, "amount_usd": None}, significant_amount_threshold)
-            amount = float(r["ExpectedAmountUSD"]) if r["ExpectedAmountUSD"] is not None else None
+            amount = float(r["expected_amount_usd"]) if r["expected_amount_usd"] is not None else None
         buckets[bucket]["count"] += 1
         if amount is not None:
             buckets[bucket]["amount_usd"] += amount
@@ -808,7 +827,7 @@ def open_deal_health_buckets(account_id, significant_amount_threshold=None):
         "long_running_threshold_days": HIGH_EFFORT_DEAL_MAX_AGE_DAYS,
         "has_unclassified": buckets["unclassified"]["count"] > 0,
         "unclassified_reason": (
-            "缺少 ExpectedProcessingStartDate，無法計算案齡"
+            "缺少 expected_processing_start_date，無法計算案齡"
             if buckets["unclassified"]["count"] > 0
             else None
         ),
@@ -847,11 +866,10 @@ def leading_indicators(erp_customer_id, account_id):
     return result
 
 def ttm_ticket_count(erp_customer_id, start=TTM_START, end=TTM_END):
-    row = db.query_one(
-        "SELECT COUNT(*) c FROM ServiceTicket WHERE ERPID = %s AND ReportedOn >= %s AND ReportedOn <= %s",
+    return len(db.query(
+        "SELECT id FROM service_ticket WHERE erp_id = %s AND reported_on >= %s AND reported_on <= %s",
         (erp_customer_id, start, end),
-    )
-    return row["c"] if row else 0
+    ))
 
 def ticket_per_musd(ticket_count, ttm_revenue_usd):
     if not ttm_revenue_usd:
@@ -925,13 +943,17 @@ def model_avg_cycle_days(order_dates):
     return round(sum(diffs) / len(diffs), 1)
 
 def revenue_rank_3yr(erp_customer_id, start=THREE_YEAR_START, end=TTM_END):
-    rows = db.query(
-        "SELECT si.model AS model, SUM(si.amount_usd) AS revenue "
+    items = db.query(
+        "SELECT si.model, si.amount_usd "
         "FROM erp_sales_order_item si JOIN erp_sales_order o ON si.order_no = o.order_no "
-        "WHERE o.erp_customer_id = %s AND o.order_date BETWEEN %s AND %s "
-        "GROUP BY si.model ORDER BY revenue DESC",
+        "WHERE o.erp_customer_id = %s AND o.order_date BETWEEN %s AND %s",
         (erp_customer_id, start, end),
     )
+    by_model = {}
+    for r in items:
+        if r["amount_usd"] is not None:
+            by_model[r["model"]] = by_model.get(r["model"], 0) + r["amount_usd"]
+    rows = [{"model": m, "revenue": v} for m, v in sorted(by_model.items(), key=lambda kv: (-kv[1], (kv[0] or "").casefold()))]
     ranked = []
     for i, r in enumerate(rows, start=1):
         ranked.append({"model": r["model"], "revenue_usd": float(r["revenue"]), "rank": i})
@@ -947,11 +969,11 @@ def model_rank_label(rank):
 def project_opportunity_subjects(erp_customer_id):
     rows = db.query(
         "SELECT DISTINCT si.model AS model, o.opportunity_id AS opportunity_id, "
-        "op.Subject AS subject, op.LifeCycleStatusCodeText AS status, "
-        "op.ExpectedProcessingStartDate AS start_date "
+        "op.subject AS subject, op.life_cycle_status_code_text AS status, "
+        "op.expected_processing_start_date AS start_date "
         "FROM erp_sales_order_item si "
         "JOIN erp_sales_order o ON si.order_no = o.order_no "
-        "JOIN Opportunity op ON o.opportunity_id = op.OpportunityID "
+        "JOIN opportunity op ON o.opportunity_id = op.opportunity_id "
         "WHERE o.erp_customer_id = %s AND o.opportunity_id IS NOT NULL",
         (erp_customer_id,),
     )
@@ -994,7 +1016,7 @@ def project_summary(erp_customer_id):
     opportunity_subject_by_model = project_opportunity_subjects(erp_customer_id)
 
     rows = []
-    for model in all_models:
+    for model in sorted(all_models):
         is_mapped = model in mapped_models
         ttm_row = ttm_by_model.get(model)
         prev_row = prev_by_model.get(model)
@@ -1002,11 +1024,11 @@ def project_summary(erp_customer_id):
         prev_rev = float(prev_row["revenue"]) if prev_row else 0.0
         last_ship_date = last_ship_by_model.get(model)
         order_dates = model_order_dates(erp_customer_id, model)
-        order_count_12m_row = db.query_one(
-            "SELECT COUNT(*) c FROM erp_sales_order o JOIN erp_sales_order_item si ON o.order_no = si.order_no "
+        order_count_12m_row = {"c": len(db.query(
+            "SELECT si.line_no FROM erp_sales_order o JOIN erp_sales_order_item si ON o.order_no = si.order_no "
             "WHERE o.erp_customer_id = %s AND si.model = %s AND o.order_date BETWEEN %s AND %s",
             (erp_customer_id, model, TTM_START, TTM_END),
-        )
+        ))}
         avg_cycle = model_avg_cycle_days(order_dates)
         last_order_date = order_dates[-1] if order_dates else None
         days_since_last_order = (TODAY - last_order_date).days if last_order_date else None
@@ -1060,9 +1082,9 @@ def project_summary(erp_customer_id):
 
 def _model_usage_lookup(erp_customer_id):
     rows = db.query(
-        "SELECT si.model AS model, op.Usage_ AS usage_ FROM erp_sales_order_item si "
+        "SELECT si.model AS model, op.usage AS usage_ FROM erp_sales_order_item si "
         "JOIN erp_sales_order o ON si.order_no = o.order_no "
-        "JOIN Opportunity op ON o.opportunity_id = op.OpportunityID "
+        "JOIN opportunity op ON o.opportunity_id = op.opportunity_id "
         "WHERE o.erp_customer_id = %s AND o.opportunity_id IS NOT NULL",
         (erp_customer_id,),
     )
@@ -1075,11 +1097,11 @@ def _model_usage_lookup(erp_customer_id):
 def revenue_by_usage(erp_customer_id, start=TTM_START, end=TTM_END):
     usage_by_model = _model_usage_lookup(erp_customer_id)
     rows = db.query(
-        "SELECT op.Usage_ AS usage_, si.model AS model, si.amount_usd AS amount_usd, "
+        "SELECT op.usage AS usage_, si.model AS model, si.amount_usd AS amount_usd, "
         "o.opportunity_id AS opportunity_id "
         "FROM erp_sales_order_item si "
         "JOIN erp_sales_order o ON si.order_no = o.order_no "
-        "LEFT JOIN Opportunity op ON o.opportunity_id = op.OpportunityID "
+        "LEFT JOIN opportunity op ON o.opportunity_id = op.opportunity_id "
         "WHERE o.erp_customer_id = %s AND o.order_date BETWEEN %s AND %s",
         (erp_customer_id, start, end),
     )
@@ -1090,10 +1112,10 @@ def revenue_by_usage(erp_customer_id, start=TTM_START, end=TTM_END):
     total = sum(by_usage.values())
 
     prev_rows = db.query(
-        "SELECT op.Usage_ AS usage_, si.model AS model, si.amount_usd AS amount_usd "
+        "SELECT op.usage AS usage_, si.model AS model, si.amount_usd AS amount_usd "
         "FROM erp_sales_order_item si "
         "JOIN erp_sales_order o ON si.order_no = o.order_no "
-        "LEFT JOIN Opportunity op ON o.opportunity_id = op.OpportunityID "
+        "LEFT JOIN opportunity op ON o.opportunity_id = op.opportunity_id "
         "WHERE o.erp_customer_id = %s AND o.order_date BETWEEN %s AND %s",
         (erp_customer_id, PREV_START, PREV_END),
     )
@@ -1125,9 +1147,9 @@ def revenue_by_usage(erp_customer_id, start=TTM_START, end=TTM_END):
 def won_rate_by_usage(account_id, since=None):
     since = since or TWO_YEARS_AGO
     rows = db.query(
-        "SELECT Usage_ AS usage_, LifeCycleStatusCodeText AS status, ResultReasonCodeText AS reason "
-        "FROM Opportunity WHERE AccountID = %s AND LifeCycleStatusCodeText IN ('Won','Lost','Stopped') "
-        "AND ExpectedProcessingStartDate >= %s",
+        "SELECT usage AS usage_, life_cycle_status_code_text AS status, result_reason_code_text AS reason "
+        "FROM opportunity WHERE account_id = %s AND life_cycle_status_code_text IN ('Won','Lost','Stopped') "
+        "AND expected_processing_start_date >= %s",
         (account_id, since),
     )
     rows = [r for r in rows if not _is_excluded_reason(r["reason"])]
@@ -1145,10 +1167,10 @@ def won_rate_by_usage(account_id, since=None):
 def loss_analysis(account_id, since=None):
     since = since or TWO_YEARS_AGO
     rows = db.query(
-        "SELECT OpportunityID, Usage_ AS usage_, LifeCycleStatusCodeText AS status, "
-        "ResultReasonCodeText AS reason FROM Opportunity "
-        "WHERE AccountID = %s AND LifeCycleStatusCodeText IN ('Won','Lost','Stopped') "
-        "AND ExpectedProcessingStartDate >= %s",
+        "SELECT opportunity_id, usage AS usage_, life_cycle_status_code_text AS status, "
+        "result_reason_code_text AS reason FROM opportunity "
+        "WHERE account_id = %s AND life_cycle_status_code_text IN ('Won','Lost','Stopped') "
+        "AND expected_processing_start_date >= %s",
         (account_id, since),
     )
     excluded = [r for r in rows if _is_excluded_reason(r["reason"])]
@@ -1163,7 +1185,7 @@ def loss_analysis(account_id, since=None):
     for r in rows:
         status_counts[r["status"]] += 1
         if r["status"] in ("Lost", "Stopped") and r["reason"] == UNKNOWN_LOSS_REASON:
-            unknown_reason_loss_ids.append(r["OpportunityID"])
+            unknown_reason_loss_ids.append(r["opportunity_id"])
         mapping = GATE_MAP.get(r["reason"])
         if not mapping:
             continue
@@ -1171,7 +1193,7 @@ def loss_analysis(account_id, since=None):
         gate_status_counts[gate][r["status"]] += 1
         if r["status"] in ("Lost", "Stopped"):
             cross_tab[r["usage_"]][gate] += 1
-            loss_ids_by_gate[gate].append(r["OpportunityID"])
+            loss_ids_by_gate[gate].append(r["opportunity_id"])
 
     lost_stopped_total = status_counts["Lost"] + status_counts["Stopped"]
     unknown_reason_loss_count = len(unknown_reason_loss_ids)
@@ -1218,15 +1240,15 @@ def loss_analysis(account_id, since=None):
 
 def won_rate_trend(account_id):
     rows = db.query(
-        "SELECT YEAR(ExpectedProcessingStartDate) AS yr, SalesCycle AS sales_cycle, "
-        "LifeCycleStatusCodeText AS status, ResultReasonCodeText AS reason FROM Opportunity "
-        "WHERE AccountID = %s AND LifeCycleStatusCodeText IN ('Won','Lost','Stopped')",
+        "SELECT expected_processing_start_date AS start_date, sales_cycle AS sales_cycle, "
+        "life_cycle_status_code_text AS status, result_reason_code_text AS reason FROM opportunity "
+        "WHERE account_id = %s AND life_cycle_status_code_text IN ('Won','Lost','Stopped')",
         (account_id,),
     )
     rows = [r for r in rows if not _is_excluded_reason(r["reason"])]
     grouped = defaultdict(lambda: {"won": 0, "closed": 0})
     for r in rows:
-        key = (r["yr"], r["sales_cycle"])
+        key = (r["start_date"].year if r["start_date"] else None, r["sales_cycle"])
         grouped[key]["closed"] += 1
         if r["status"] == "Won":
             grouped[key]["won"] += 1
@@ -1246,20 +1268,20 @@ def _months_before(d, n):
 def service_ticket_monthly_trend(erp_customer_id, months_back=36):
     start = _months_before(TTM_END, months_back - 1)
     rows = db.query(
-        "SELECT DATE_FORMAT(ReportedOn, '%%Y-%%m') AS ym, COUNT(*) c FROM ServiceTicket "
-        "WHERE ERPID = %s AND ReportedOn >= %s GROUP BY ym ORDER BY ym",
+        "SELECT reported_on FROM service_ticket WHERE erp_id = %s AND reported_on >= %s",
         (erp_customer_id, start),
     )
-    return [{"month": r["ym"], "count": r["c"]} for r in rows]
+    counts = Counter(r["reported_on"].strftime("%Y-%m") for r in rows if r["reported_on"])
+    return [{"month": ym, "count": counts[ym]} for ym in sorted(counts)]
 
 def service_ticket_category_distribution(erp_customer_id, months_back=36):
     start = _months_before(TTM_END, months_back - 1)
-    rows = db.query(
-        "SELECT ServiceCategoryName AS category, COUNT(*) c FROM ServiceTicket "
-        "WHERE ERPID = %s AND ReportedOn >= %s GROUP BY category ORDER BY c DESC",
+    counts = Counter(r["category"] for r in db.query(
+        "SELECT service_category_name AS category FROM service_ticket WHERE erp_id = %s AND reported_on >= %s",
         (erp_customer_id, start),
-    )
-    return [{"category": r["category"] or "Unknown", "count": r["c"]} for r in rows]
+    ))
+    ordered = sorted(counts.items(), key=lambda kv: (-kv[1], (kv[0] or "").casefold()))
+    return [{"category": c or "Unknown", "count": n} for c, n in ordered]
 
 OTHER_CATEGORY_LABEL = "其他"
 TOP_CATEGORY_COUNT = 5
@@ -1269,12 +1291,13 @@ def service_ticket_monthly_by_category(erp_customer_id, months=6):
     months_str = [f"{y:04d}-{m:02d}" for y, m in month_tuples]
     start = datetime.date(month_tuples[0][0], month_tuples[0][1], 1)
 
-    rows = db.query(
-        "SELECT DATE_FORMAT(ReportedOn, '%%Y-%%m') AS ym, "
-        "COALESCE(ServiceCategoryName, 'Unknown') AS category, COUNT(*) c FROM ServiceTicket "
-        "WHERE ERPID = %s AND ReportedOn >= %s AND ReportedOn <= %s GROUP BY ym, category",
+    raw = db.query(
+        "SELECT reported_on, COALESCE(service_category_name, 'Unknown') AS category FROM service_ticket "
+        "WHERE erp_id = %s AND reported_on >= %s AND reported_on <= %s",
         (erp_customer_id, start, TTM_END),
     )
+    grouped = Counter((r["reported_on"].strftime("%Y-%m"), r["category"]) for r in raw if r["reported_on"])
+    rows = [{"ym": ym, "category": cat, "c": n} for (ym, cat), n in grouped.items()]
 
     month_index = {ym: i for i, ym in enumerate(months_str)}
     counts_by_category = defaultdict(lambda: [0] * len(months_str))
@@ -1408,14 +1431,17 @@ def model_worst_risks(customer_ids):
         return {}
     placeholders = ", ".join(["%s"] * len(customer_ids))
     rows = db.query(
-        f"SELECT m.customer_id AS customer_id, d.fpy_risk, d.repair_risk, d.cfqr_risk, "
+        f"SELECT m.customer_id AS customer_id, m.period, d.fpy_risk, d.repair_risk, d.cfqr_risk, "
         f"d.rma_risk, d.doa_risk "
         f"FROM qa_report_main m "
         f"JOIN qa_report_detail d ON d.report_id = m.report_id "
-        f"WHERE m.customer_id IN ({placeholders}) "
-        f"AND m.period = (SELECT MAX(m2.period) FROM qa_report_main m2 WHERE m2.customer_id = m.customer_id)",
+        f"WHERE m.customer_id IN ({placeholders}) ORDER BY m.report_id, d.model",
         tuple(customer_ids),
     )
+    latest = {}
+    for r in rows:
+        latest[r["customer_id"]] = max(latest.get(r["customer_id"], r["period"]), r["period"])
+    rows = [r for r in rows if r["period"] == latest[r["customer_id"]]]
     result = {}
     for r in rows:
         cid = r["customer_id"]

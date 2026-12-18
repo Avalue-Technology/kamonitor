@@ -1,6 +1,7 @@
 <script setup>
 import { computed } from 'vue'
 import { useI18n } from 'vue-i18n'
+import { formatMonthDayTime, formatSeconds } from '../utils/format'
 
 const { t } = useI18n()
 
@@ -23,12 +24,10 @@ const generatedText = computed(() => {
   const hh = String(d.getHours()).padStart(2, '0')
   const mm = String(d.getMinutes()).padStart(2, '0')
   if (isToday) return t('generationStamp.todayTime', { time: `${hh}:${mm}` })
-  const mo = String(d.getMonth() + 1).padStart(2, '0')
-  const da = String(d.getDate()).padStart(2, '0')
-  return `${mo}/${da} ${hh}:${mm}`
+  return formatMonthDayTime(d)
 })
 
-const elapsedText = computed(() => (props.elapsedMs !== null && props.elapsedMs !== undefined ? `${(props.elapsedMs / 1000).toFixed(1)}s` : null))
+const elapsedText = computed(() => (props.elapsedMs !== null && props.elapsedMs !== undefined ? formatSeconds(props.elapsedMs / 1000) : null))
 </script>
 
 <template>

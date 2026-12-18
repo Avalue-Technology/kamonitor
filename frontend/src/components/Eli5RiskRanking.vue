@@ -1,6 +1,7 @@
 <script setup>
 import { computed, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
+import { formatInt, formatNum } from '../utils/format'
 
 const props = defineProps({
   data: { type: Object, required: true },
@@ -57,7 +58,7 @@ function onFilter() {
 
 function tip(s) {
   return s.parts
-    .map((p) => t('eli5.overview.riskRanking.tipSeg', { key: p.key, score: p.score.toFixed(2) }))
+    .map((p) => t('eli5.overview.riskRanking.tipSeg', { key: p.key, score: formatNum(p.score, 2) }))
     .join('\n')
 }
 function pctWidth(score) {
@@ -94,14 +95,14 @@ function pctWidth(score) {
             <span class="rr__label">
               <span class="rr__id">{{ s.row.erp_customer_id }}</span>
               <span class="rr__sub">
-                {{ s.row.model }} · {{ s.row.shipment_qty.toLocaleString() }}
+                {{ s.row.model }} · {{ formatInt(s.row.shipment_qty) }}
                 <span v-if="s.row.is_odm" class="rr__odm">{{ t('eli5.overview.riskRanking.odm') }}</span>
               </span>
             </span>
             <span class="rr__track">
               <span v-for="p in s.parts" :key="p.key" class="rr__seg" :class="`rr__seg--${p.key}`" :style="{ width: pctWidth(p.score) }"></span>
             </span>
-            <span class="rr__total">{{ s.row.score_total.toFixed(1) }}</span>
+            <span class="rr__total">{{ formatNum(s.row.score_total, 1) }}</span>
           </button>
         </li>
       </ul>
@@ -117,14 +118,14 @@ function pctWidth(score) {
               <span class="rr__label">
                 <span class="rr__id">{{ s.row.erp_customer_id }}</span>
                 <span class="rr__sub">
-                  {{ s.row.model }} · {{ s.row.shipment_qty.toLocaleString() }}
+                  {{ s.row.model }} · {{ formatInt(s.row.shipment_qty) }}
                   <span v-if="s.row.is_odm" class="rr__odm">{{ t('eli5.overview.riskRanking.odm') }}</span>
                 </span>
               </span>
               <span class="rr__track">
                 <span v-for="p in s.parts" :key="p.key" class="rr__seg" :class="`rr__seg--${p.key}`" :style="{ width: pctWidth(p.score) }"></span>
               </span>
-              <span class="rr__total">{{ s.row.score_total.toFixed(1) }}</span>
+              <span class="rr__total">{{ formatNum(s.row.score_total, 1) }}</span>
             </button>
           </li>
         </ul>

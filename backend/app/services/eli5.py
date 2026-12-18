@@ -1,8 +1,10 @@
 import datetime
 import logging
+from collections import Counter
 
 from .. import db
 from . import eli5_text
+from . import numfmt
 from . import metrics
 
 CLUE_QUESTIONS = eli5_text.CLUE_QUESTIONS["zh-TW"]
@@ -48,19 +50,18 @@ def _yoy_direction(yoy):
     return "flat"
 
 def _customer_type(erp_customer_id):
-    row = db.query(
-        "SELECT SUM(si.amount_usd) total, "
-        "SUM(CASE WHEN om.model IS NOT NULL THEN si.amount_usd ELSE 0 END) odm_amt "
+    items = db.query(
+        "SELECT si.amount_usd, om.model odm_model "
         "FROM erp_sales_order o "
         "JOIN erp_sales_order_item si ON si.order_no = o.order_no "
-        "LEFT JOIN kam_odm_model om ON om.model = si.model AND om.erp_customer_id = o.erp_customer_id "
+        "LEFT JOIN odm_model om ON om.model = si.model AND om.erp_customer_id = o.erp_customer_id "
         "WHERE o.erp_customer_id = %s AND o.order_date BETWEEN %s AND %s",
         (erp_customer_id, TTM_START, TTM_END),
-    )[0]
-    total = float(row["total"] or 0)
+    )
+    total = float(sum(r["amount_usd"] for r in items if r["amount_usd"] is not None))
     if not total:
         return "standard", 0.0
-    odm_amt = float(row["odm_amt"] or 0)
+    odm_amt = float(sum(r["amount_usd"] for r in items if r["odm_model"] is not None and r["amount_usd"] is not None))
     share_pct = odm_amt / total * 100.0
     customer_type = "odm" if share_pct >= ODM_SHARE_THRESHOLD else "standard"
     return customer_type, round(share_pct, 1)
@@ -79,19 +80,12 @@ def _pct_display(yoy):
     if yoy is None:
         return "—"
     sign = "+" if yoy >= 0 else ""
-    return f"{sign}{_round1(yoy)}%"
+    return f"{sign}{numfmt.pct(_round1(yoy))}"
 
 def _money_display(amount):
     if amount is None:
         return "—"
-    a = float(amount)
-    sign = "-" if a < 0 else ""
-    a = abs(a)
-    if a >= 1_000_000:
-        return f"{sign}${a / 1_000_000:.1f}M"
-    if a >= 1_000:
-        return f"{sign}${a / 1_000:.0f}K"
-    return f"{sign}${a:.0f}"
+    return numfmt.money_compact(amount)
 
 def _gap_pp_display(gap_pp, left_label, right_label, lang):
     if gap_pp is None:
@@ -213,11 +207,11 @@ def open_opportunity_rows(account_id):
     if not account_id:
         return []
     return db.query(
-        "SELECT OpportunityID, Subject, SalesCyclePhase, ExpectedProcessingEndDate, ExpectedAmountUSD "
-        "FROM Opportunity "
-        "WHERE AccountID=%s AND LifeCycleStatusCodeText NOT IN ('Won','Lost','Stopped') "
-        "AND ExpectedProcessingEndDate>%s AND ExpectedProcessingEndDate<=%s "
-        "ORDER BY ExpectedProcessingEndDate, OpportunityID",
+        "SELECT opportunity_id, subject, sales_cycle_phase, expected_processing_end_date, expected_amount_usd "
+        "FROM opportunity "
+        "WHERE account_id=%s AND life_cycle_status_code_text NOT IN ('Won','Lost','Stopped') "
+        "AND expected_processing_end_date>%s AND expected_processing_end_date<=%s "
+        "ORDER BY expected_processing_end_date, opportunity_id",
         (account_id, FUTURE_6M_START, FUTURE_6M_END),
     )
 
@@ -225,12 +219,12 @@ def won_lost_rows(account_id):
     if not account_id:
         return []
     return db.query(
-        "SELECT OpportunityID, Subject, LifeCycleStatusCodeText, ResultReasonCodeText, "
-        "ExpectedProcessingEndDate, ExpectedAmountUSD "
-        "FROM Opportunity "
-        "WHERE AccountID=%s AND LifeCycleStatusCodeText IN ('Won','Lost') "
-        "AND ExpectedProcessingEndDate BETWEEN %s AND %s "
-        "ORDER BY ExpectedProcessingEndDate, OpportunityID",
+        "SELECT opportunity_id, subject, life_cycle_status_code_text, result_reason_code_text, "
+        "expected_processing_end_date, expected_amount_usd "
+        "FROM opportunity "
+        "WHERE account_id=%s AND life_cycle_status_code_text IN ('Won','Lost') "
+        "AND expected_processing_end_date BETWEEN %s AND %s "
+        "ORDER BY expected_processing_end_date, opportunity_id",
         (account_id, PRIOR_START, TTM_END),
     )
 
@@ -238,12 +232,12 @@ def _chain_scorecard(erp_customer_id, customer_type, lang):
     try:
         plan_rows = db.query(
             "SELECT plan_revenue_growth_pct, plan_revenue_usd, plan_gross_margin_pct "
-            "FROM kam_customer_plan WHERE erp_customer_id=%s AND plan_year=%s",
+            "FROM customer_plan WHERE erp_customer_id=%s AND plan_year=%s",
             (erp_customer_id, TTM_END.year),
         )
     except Exception:
         logger.info(
-            "scorecard: kam_customer_plan 查詢失敗（過渡期，DataGen 建表中），跳過（%s）",
+            "scorecard: customer_plan 查詢失敗（過渡期，DataGen 建表中），跳過（%s）",
             erp_customer_id,
         )
         return None
@@ -298,8 +292,8 @@ def _chain_scorecard(erp_customer_id, customer_type, lang):
 
     scenario = _scenario_text(scenario_key, customer_type, lang)
     labels = eli5_text.CHAIN_LABELS[lang]
-    margin_actual_display = f"{_round1(margin_actual)}%"
-    margin_target_display = f"{_round1(margin_target)}%"
+    margin_actual_display = numfmt.pct(_round1(margin_actual))
+    margin_target_display = numfmt.pct(_round1(margin_target))
     margin_detail = eli5_text.margin_gap_sentence(lang, margin_hit, abs(margin_diff))
     if no_revenue_target:
         revenue_row = {
@@ -311,17 +305,22 @@ def _chain_scorecard(erp_customer_id, customer_type, lang):
             "actual": _round1(cur_amt),
             "target": None,
         }
-        revenue_left_display = f'{labels["revenue_ttm"]} {_money_display(cur_amt)}（{labels["no_target"]}）' if lang != "en" \
+        revenue_left_display = f'{labels["revenue_ttm"]} {_money_display(cur_amt)}（{labels["no_target"]}）' if lang == "zh-TW" \
             else f'{labels["revenue_ttm"]} {_money_display(cur_amt)} ({labels["no_target"]})'
-        gap_display = "%s；毛利%s" % (gap_display, labels["hit"] if margin_hit else labels["not_hit"]) if lang != "en" \
-            else "%s; margin %s" % (gap_display, (labels["hit"] if margin_hit else labels["not_hit"]).lower())
+        margin_hit_label = labels["hit"] if margin_hit else labels["not_hit"]
+        if lang == "zh-TW":
+            gap_display = "%s；毛利%s" % (gap_display, margin_hit_label)
+        elif lang == "de":
+            gap_display = "%s; %s: %s" % (gap_display, labels["gross_margin"], margin_hit_label)
+        else:
+            gap_display = "%s; margin %s" % (gap_display, margin_hit_label.lower())
     else:
         revenue_detail = eli5_text.revenue_detail_sentence(
             lang, _money_display(cur_amt), _money_display(revenue_target)
         )
         revenue_row = {
             "label": labels["revenue_achievement"],
-            "headline": f"{achievement_pct}%",
+            "headline": numfmt.pct(achievement_pct),
             "caption": labels["hit"] if revenue_hit else labels["not_hit"],
             "detail": revenue_detail,
             "hit": revenue_hit,
@@ -616,16 +615,37 @@ def _chain_orders_vs_shipments(erp_customer_id, customer_type, lang):
         "questions": [] if scenario_key == "NA" else eli5_text.CLUE_QUESTIONS[lang].get("orders_vs_shipments", []),
     }
 
+def _first_request_and_ship(erp_customer_id):
+    req_by, ship_by = {}, {}
+    for r in db.query(
+        "SELECT si.order_no, si.request_date FROM erp_sales_order_item si "
+        "JOIN erp_sales_order so ON so.order_no = si.order_no WHERE so.erp_customer_id = %s",
+        (erp_customer_id,),
+    ):
+        d = r["request_date"]
+        if d is not None and (r["order_no"] not in req_by or d < req_by[r["order_no"]]):
+            req_by[r["order_no"]] = d
+    for r in db.query(
+        "SELECT sh.order_no, sh.ship_date FROM erp_shipment sh "
+        "JOIN erp_sales_order so ON so.order_no = sh.order_no WHERE so.erp_customer_id = %s",
+        (erp_customer_id,),
+    ):
+        d = r["ship_date"]
+        if d is not None and (r["order_no"] not in ship_by or d < ship_by[r["order_no"]]):
+            ship_by[r["order_no"]] = d
+    return req_by, ship_by
+
 def ontime_order_rows(erp_customer_id):
     rows = db.query(
-        "SELECT so.order_no, so.order_date, "
-        "  (SELECT MIN(si.request_date) FROM erp_sales_order_item si WHERE si.order_no = so.order_no) req, "
-        "  (SELECT MIN(sh.ship_date) FROM erp_shipment sh WHERE sh.order_no = so.order_no) first_ship "
-        "FROM erp_sales_order so "
-        "WHERE so.erp_customer_id = %s AND so.order_date BETWEEN %s AND %s "
-        "ORDER BY so.order_date, so.order_no",
+        "SELECT order_no, order_date FROM erp_sales_order "
+        "WHERE erp_customer_id = %s AND order_date BETWEEN %s AND %s "
+        "ORDER BY order_date, order_no",
         (erp_customer_id, PRIOR_START, TTM_END),
     )
+    req_by, ship_by = _first_request_and_ship(erp_customer_id)
+    for r in rows:
+        r["req"] = req_by.get(r["order_no"])
+        r["first_ship"] = ship_by.get(r["order_no"])
     for r in rows:
         if r["first_ship"] is None:
             r["ok"] = None
@@ -717,7 +737,7 @@ def _chain_orders_vs_ontime(erp_customer_id, customer_type, lang):
             "label": right_label,
             "cur": cur_r,
             "prev": prev_r,
-            "display": (f"{prev_r}% → {cur_r}%" if (prev_r is not None and cur_r is not None) else "—"),
+            "display": (f"{numfmt.pct(prev_r)} → {numfmt.pct(cur_r)}" if (prev_r is not None and cur_r is not None) else "—"),
         },
         "gap": {
             "value": _round1(gap_pp),
@@ -733,7 +753,7 @@ def _chain_pipeline_vs_orders(vip, customer_type, lang):
     account_id = vip.get("account_id")
     erp_customer_id = vip["erp_customer_id"]
 
-    pipeline_amt = _sum_amount(open_opportunity_rows(account_id), "ExpectedAmountUSD")
+    pipeline_amt = _sum_amount(open_opportunity_rows(account_id), "expected_amount_usd")
     orders6m = _sum_amount(recent_order_rows(erp_customer_id))
 
     ratio = None if not orders6m else pipeline_amt / orders6m
@@ -783,21 +803,21 @@ def pipeline_conversion_facts(vip, own_chain, lang="zh-TW"):
 
     if account_id:
         rows = db.query(
-            "SELECT OpportunityID, SalesCyclePhase, ExpectedAmountUSD, ExpectedProcessingStartDate "
-            "FROM Opportunity WHERE AccountID=%s AND LifeCycleStatusCodeText NOT IN ('Won','Lost','Stopped') "
-            "AND ExpectedProcessingEndDate>%s AND ExpectedProcessingEndDate<=%s",
+            "SELECT opportunity_id, sales_cycle_phase, expected_amount_usd, expected_processing_start_date "
+            "FROM opportunity WHERE account_id=%s AND life_cycle_status_code_text NOT IN ('Won','Lost','Stopped') "
+            "AND expected_processing_end_date>%s AND expected_processing_end_date<=%s",
             (account_id, FUTURE_6M_START, FUTURE_6M_END),
         )
         stage_amounts = {}
         for r in rows:
-            amt = float(r["ExpectedAmountUSD"] or 0)
-            phase = r["SalesCyclePhase"]
+            amt = float(r["expected_amount_usd"] or 0)
+            phase = r["sales_cycle_phase"]
             stage_amounts[phase] = stage_amounts.get(phase, 0.0) + amt
             prob = metrics.STAGE_PROBABILITY_ASSUMED.get(phase)
             if prob is not None:
                 weighted_total += amt * prob
             if max_deal is None or amt > max_deal["amount"]:
-                start = r["ExpectedProcessingStartDate"]
+                start = r["expected_processing_start_date"]
                 if isinstance(start, datetime.datetime):
                     start = start.date()
                 days_open = (TODAY - start).days if (start and start <= TODAY) else None
@@ -808,7 +828,7 @@ def pipeline_conversion_facts(vip, own_chain, lang="zh-TW"):
             stages.append({
                 "phase_label": _phase_label(phase, lang),
                 "weighted_amount_display": (_money_display(amt * prob) if prob is not None else None),
-                "probability_pct_display": (f"{round(prob * 100)}%" if prob is not None else None),
+                "probability_pct_display": (numfmt.pct(round(prob * 100)) if prob is not None else None),
             })
 
     orders6m_display = own_chain["right"]["display"]
@@ -854,30 +874,26 @@ def won_lost_breakdown_facts(vip):
     unknown_n = 0
 
     if account_id:
-        row = db.query(
-            "SELECT "
-            "SUM(CASE WHEN LifeCycleStatusCodeText='Won' THEN ExpectedAmountUSD ELSE 0 END) won_amt, "
-            "SUM(CASE WHEN LifeCycleStatusCodeText='Lost' THEN ExpectedAmountUSD ELSE 0 END) lost_amt, "
-            "SUM(LifeCycleStatusCodeText='Won') won_n, "
-            "SUM(LifeCycleStatusCodeText='Lost') lost_n, "
-            "MAX(CASE WHEN LifeCycleStatusCodeText='Lost' THEN ExpectedAmountUSD ELSE NULL END) max_lost_amt "
-            "FROM Opportunity "
-            "WHERE AccountID=%s AND ExpectedProcessingEndDate BETWEEN %s AND %s",
-            (account_id, PRIOR_START, TTM_END),
-        )[0]
-        won_amt = float(row["won_amt"] or 0)
-        lost_amt = float(row["lost_amt"] or 0)
-        won_n = int(row["won_n"] or 0)
-        lost_n = int(row["lost_n"] or 0)
-        max_lost_amount = float(row["max_lost_amt"] or 0)
-
-        reason_rows = db.query(
-            "SELECT ResultReasonCodeText r, COUNT(*) n, SUM(ExpectedAmountUSD) amt FROM Opportunity "
-            "WHERE AccountID=%s AND LifeCycleStatusCodeText='Lost' "
-            "AND ExpectedProcessingEndDate BETWEEN %s AND %s "
-            "GROUP BY 1",
+        opps = db.query(
+            "SELECT life_cycle_status_code_text status, result_reason_code_text r, expected_amount_usd amt "
+            "FROM opportunity WHERE account_id=%s AND expected_processing_end_date BETWEEN %s AND %s",
             (account_id, PRIOR_START, TTM_END),
         )
+        won = [o for o in opps if o["status"] == "Won"]
+        lost = [o for o in opps if o["status"] == "Lost"]
+        won_amt = float(sum(o["amt"] for o in won if o["amt"] is not None))
+        lost_amt = float(sum(o["amt"] for o in lost if o["amt"] is not None))
+        won_n = len(won)
+        lost_n = len(lost)
+        max_lost_amount = float(max((o["amt"] for o in lost if o["amt"] is not None), default=0))
+
+        by_reason = {}
+        for o in lost:
+            g = by_reason.setdefault(o["r"], {"r": o["r"], "n": 0, "amt": 0})
+            g["n"] += 1
+            if o["amt"] is not None:
+                g["amt"] += o["amt"]
+        reason_rows = list(by_reason.values())
         for r in reason_rows:
             reason_text = r["r"]
             n = int(r["n"] or 0)
@@ -924,83 +940,63 @@ def won_lost_breakdown_facts(vip):
     }
 
 def order_size_facts(erp_customer_id):
-    orders_row = db.query(
-        "SELECT "
-        "SUM(order_date>=%s AND order_date<=%s) cur_cnt, "
-        "SUM(order_date>=%s AND order_date<=%s) prev_cnt, "
-        "SUM(CASE WHEN order_date>=%s AND order_date<=%s THEN amount_usd END) cur_amt, "
-        "SUM(CASE WHEN order_date>=%s AND order_date<=%s THEN amount_usd END) prev_amt "
-        "FROM erp_sales_order WHERE erp_customer_id=%s",
-        (
-            TTM_START, TTM_END, PRIOR_START, PRIOR_END,
-            TTM_START, TTM_END, PRIOR_START, PRIOR_END,
-            erp_customer_id,
-        ),
-    )[0]
-    orders_cur = int(orders_row["cur_cnt"] or 0)
-    orders_prev = int(orders_row["prev_cnt"] or 0)
-    order_amt_cur = float(orders_row["cur_amt"] or 0)
-    order_amt_prev = float(orders_row["prev_amt"] or 0)
+    order_list = db.query(
+        "SELECT order_date, amount_usd FROM erp_sales_order WHERE erp_customer_id=%s",
+        (erp_customer_id,),
+    )
+    item_list = db.query(
+        "SELECT o.order_date, si.model, si.qty, si.amount_usd, si.unit_cost_usd "
+        "FROM erp_sales_order_item si JOIN erp_sales_order o ON o.order_no=si.order_no "
+        "WHERE o.erp_customer_id=%s AND o.order_date>=%s AND o.order_date<=%s",
+        (erp_customer_id, PRIOR_START, TTM_END),
+    )
+
+    def _total(rows, field):
+        return sum(r[field] for r in rows if r[field] is not None)
+
+    cur_orders = [r for r in order_list if _in(r["order_date"], TTM_START, TTM_END)]
+    prev_orders = [r for r in order_list if _in(r["order_date"], PRIOR_START, PRIOR_END)]
+    orders_cur = len(cur_orders)
+    orders_prev = len(prev_orders)
+    order_amt_cur = float(_total(cur_orders, "amount_usd"))
+    order_amt_prev = float(_total(prev_orders, "amount_usd"))
     if not orders_cur or not orders_prev:
         return None
 
-    qty_row = db.query(
-        "SELECT "
-        "SUM(CASE WHEN o.order_date>=%s AND o.order_date<=%s THEN si.qty ELSE 0 END) cur_qty, "
-        "SUM(CASE WHEN o.order_date>=%s AND o.order_date<=%s THEN si.amount_usd ELSE 0 END) cur_amt, "
-        "SUM(CASE WHEN o.order_date>=%s AND o.order_date<=%s THEN si.qty ELSE 0 END) prev_qty, "
-        "SUM(CASE WHEN o.order_date>=%s AND o.order_date<=%s THEN si.amount_usd ELSE 0 END) prev_amt "
-        "FROM erp_sales_order_item si JOIN erp_sales_order o ON o.order_no=si.order_no "
-        "WHERE o.erp_customer_id=%s AND o.order_date>=%s AND o.order_date<=%s",
-        (
-            TTM_START, TTM_END, TTM_START, TTM_END,
-            PRIOR_START, PRIOR_END, PRIOR_START, PRIOR_END,
-            erp_customer_id, PRIOR_START, TTM_END,
-        ),
-    )[0]
-    qty_cur = float(qty_row["cur_qty"] or 0)
-    qty_prev = float(qty_row["prev_qty"] or 0)
-    item_amt_cur = float(qty_row["cur_amt"] or 0)
-    item_amt_prev = float(qty_row["prev_amt"] or 0)
+    cur_items = [r for r in item_list if _in(r["order_date"], TTM_START, TTM_END)]
+    prev_items = [r for r in item_list if _in(r["order_date"], PRIOR_START, PRIOR_END)]
+    qty_cur = float(_total(cur_items, "qty"))
+    qty_prev = float(_total(prev_items, "qty"))
+    item_amt_cur = float(_total(cur_items, "amount_usd"))
+    item_amt_prev = float(_total(prev_items, "amount_usd"))
     if not qty_cur or not qty_prev:
         return None
 
-    cost_row = db.query(
-        "SELECT "
-        "SUM(CASE WHEN o.order_date>=%s AND o.order_date<=%s AND si.unit_cost_usd IS NOT NULL "
-        "THEN si.unit_cost_usd*si.qty ELSE 0 END) cur_cost, "
-        "SUM(CASE WHEN o.order_date>=%s AND o.order_date<=%s AND si.unit_cost_usd IS NOT NULL "
-        "THEN si.amount_usd ELSE 0 END) cur_costed_amt, "
-        "SUM(o.order_date>=%s AND o.order_date<=%s AND si.unit_cost_usd IS NULL) cur_excluded_n, "
-        "SUM(CASE WHEN o.order_date>=%s AND o.order_date<=%s AND si.unit_cost_usd IS NOT NULL "
-        "THEN si.unit_cost_usd*si.qty ELSE 0 END) prev_cost, "
-        "SUM(CASE WHEN o.order_date>=%s AND o.order_date<=%s AND si.unit_cost_usd IS NOT NULL "
-        "THEN si.amount_usd ELSE 0 END) prev_costed_amt, "
-        "SUM(o.order_date>=%s AND o.order_date<=%s AND si.unit_cost_usd IS NULL) prev_excluded_n "
-        "FROM erp_sales_order_item si JOIN erp_sales_order o ON o.order_no=si.order_no "
-        "WHERE o.erp_customer_id=%s AND o.order_date>=%s AND o.order_date<=%s",
-        (
-            TTM_START, TTM_END, TTM_START, TTM_END, TTM_START, TTM_END,
-            PRIOR_START, PRIOR_END, PRIOR_START, PRIOR_END, PRIOR_START, PRIOR_END,
-            erp_customer_id, PRIOR_START, TTM_END,
-        ),
-    )[0]
+    def _cost_part(items):
+        costed = [r for r in items if r["unit_cost_usd"] is not None]
+        return (
+            sum(r["unit_cost_usd"] * r["qty"] for r in costed if r["qty"] is not None),
+            _total(costed, "amount_usd"),
+            sum(1 for r in items if r["unit_cost_usd"] is None),
+        )
 
-    model_rows = db.query(
-        "SELECT si.model model, "
-        "SUM(CASE WHEN o.order_date>=%s AND o.order_date<=%s THEN si.qty ELSE 0 END) cur_qty, "
-        "SUM(CASE WHEN o.order_date>=%s AND o.order_date<=%s THEN si.amount_usd ELSE 0 END) cur_amt, "
-        "SUM(CASE WHEN o.order_date>=%s AND o.order_date<=%s THEN si.qty ELSE 0 END) prev_qty, "
-        "SUM(CASE WHEN o.order_date>=%s AND o.order_date<=%s THEN si.amount_usd ELSE 0 END) prev_amt "
-        "FROM erp_sales_order_item si JOIN erp_sales_order o ON o.order_no=si.order_no "
-        "WHERE o.erp_customer_id=%s AND o.order_date>=%s AND o.order_date<=%s "
-        "GROUP BY si.model",
-        (
-            TTM_START, TTM_END, TTM_START, TTM_END,
-            PRIOR_START, PRIOR_END, PRIOR_START, PRIOR_END,
-            erp_customer_id, PRIOR_START, TTM_END,
-        ),
-    )
+    cur_cost_v, cur_costed_v, cur_excluded_v = _cost_part(cur_items)
+    prev_cost_v, prev_costed_v, prev_excluded_v = _cost_part(prev_items)
+    cost_row = {
+        "cur_cost": cur_cost_v, "cur_costed_amt": cur_costed_v, "cur_excluded_n": cur_excluded_v,
+        "prev_cost": prev_cost_v, "prev_costed_amt": prev_costed_v, "prev_excluded_n": prev_excluded_v,
+    }
+
+    model_rows = []
+    for model in sorted({r["model"] for r in item_list}, key=lambda m: (m is None, (m or "").casefold())):
+        m_items = [r for r in item_list if r["model"] == model]
+        m_cur = [r for r in m_items if _in(r["order_date"], TTM_START, TTM_END)]
+        m_prev = [r for r in m_items if _in(r["order_date"], PRIOR_START, PRIOR_END)]
+        model_rows.append({
+            "model": model,
+            "cur_qty": _total(m_cur, "qty"), "cur_amt": _total(m_cur, "amount_usd"),
+            "prev_qty": _total(m_prev, "qty"), "prev_amt": _total(m_prev, "amount_usd"),
+        })
 
     new_models, dropped_models = [], []
     lfl_cur_amt = 0.0
@@ -1106,20 +1102,28 @@ def order_size_facts(erp_customer_id):
     }
 
 def ontime_late_facts(erp_customer_id):
-    rows = db.query(
-        "WITH o AS ("
-        "  SELECT so.order_no, so.erp_customer_id, so.order_date, so.amount_usd, so.order_type, "
-        "         MIN(si.request_date) req, MIN(sh.ship_date) first_ship "
-        "  FROM erp_sales_order so "
-        "  JOIN erp_sales_order_item si ON si.order_no = so.order_no "
-        "  JOIN erp_shipment sh ON sh.order_no = so.order_no "
-        "  WHERE so.erp_customer_id = %s "
-        "  GROUP BY 1,2,3,4,5) "
-        "SELECT order_no, order_date, amount_usd, order_type, req, first_ship, "
-        "       DATEDIFF(first_ship, req) AS late_days "
-        "FROM o WHERE order_date BETWEEN %s AND %s",
+    orders = db.query(
+        "SELECT order_no, order_date, amount_usd, order_type FROM erp_sales_order "
+        "WHERE erp_customer_id = %s AND order_date BETWEEN %s AND %s ORDER BY order_date, order_no",
         (erp_customer_id, PRIOR_START, TTM_END),
     )
+    item_orders = {r["order_no"] for r in db.query(
+        "SELECT DISTINCT si.order_no FROM erp_sales_order_item si "
+        "JOIN erp_sales_order so ON so.order_no = si.order_no WHERE so.erp_customer_id = %s",
+        (erp_customer_id,),
+    )}
+    req_by, ship_by = _first_request_and_ship(erp_customer_id)
+    ship_orders = {r["order_no"] for r in db.query(
+        "SELECT DISTINCT sh.order_no FROM erp_shipment sh "
+        "JOIN erp_sales_order so ON so.order_no = sh.order_no WHERE so.erp_customer_id = %s",
+        (erp_customer_id,),
+    )}
+    rows = []
+    for o in orders:
+        if o["order_no"] in item_orders and o["order_no"] in ship_orders:
+            rows.append(dict(o, req=req_by.get(o["order_no"]), first_ship=ship_by.get(o["order_no"])))
+    for r in rows:
+        r["late_days"] = (r["first_ship"] - r["req"]).days if r["first_ship"] and r["req"] else None
 
     ttm_order_rows = db.query(
         "SELECT amount_usd FROM erp_sales_order "
@@ -1259,21 +1263,21 @@ def _chain_won_vs_lost(vip, customer_type, lang):
 
     if account_id:
         wl = won_lost_rows(account_id)
-        won = [r for r in wl if r["LifeCycleStatusCodeText"] == "Won"]
-        lost = [r for r in wl if r["LifeCycleStatusCodeText"] == "Lost"]
-        won_amt = _sum_amount(won, "ExpectedAmountUSD")
-        lost_amt = _sum_amount(lost, "ExpectedAmountUSD")
+        won = [r for r in wl if r["life_cycle_status_code_text"] == "Won"]
+        lost = [r for r in wl if r["life_cycle_status_code_text"] == "Lost"]
+        won_amt = _sum_amount(won, "expected_amount_usd")
+        lost_amt = _sum_amount(lost, "expected_amount_usd")
         won_n = len(won)
         lost_n = len(lost)
 
-        reason_row = db.query(
-            "SELECT ResultReasonCodeText r, COUNT(*) n FROM Opportunity "
-            "WHERE AccountID=%s AND LifeCycleStatusCodeText='Lost' "
-            "AND ExpectedProcessingEndDate BETWEEN %s AND %s "
-            "AND ResultReasonCodeText <> %s "
-            "GROUP BY 1 ORDER BY n DESC",
-            (account_id, PRIOR_START, TTM_END, metrics.UNKNOWN_LOSS_REASON),
-        )
+        lost_reasons = [r["r"] for r in db.query(
+            "SELECT result_reason_code_text r FROM opportunity "
+            "WHERE account_id=%s AND life_cycle_status_code_text='Lost' "
+            "AND expected_processing_end_date BETWEEN %s AND %s",
+            (account_id, PRIOR_START, TTM_END),
+        )]
+        reason_counts = Counter(x for x in lost_reasons if x is not None and x != metrics.UNKNOWN_LOSS_REASON)
+        reason_row = [{"r": r, "n": n} for r, n in reason_counts.most_common()]
         if reason_row and reason_row[0]["r"]:
             top_n = reason_row[0]["n"]
             if sum(1 for r in reason_row if r["n"] == top_n) == 1:
@@ -1281,14 +1285,7 @@ def _chain_won_vs_lost(vip, customer_type, lang):
             else:
                 reasons_tied = True
 
-        unknown_row = db.query_one(
-            "SELECT COUNT(*) n FROM Opportunity "
-            "WHERE AccountID=%s AND LifeCycleStatusCodeText='Lost' "
-            "AND ExpectedProcessingEndDate BETWEEN %s AND %s "
-            "AND ResultReasonCodeText = %s",
-            (account_id, PRIOR_START, TTM_END, metrics.UNKNOWN_LOSS_REASON),
-        )
-        unknown_n = int(unknown_row["n"] or 0) if unknown_row else 0
+        unknown_n = sum(1 for x in lost_reasons if x == metrics.UNKNOWN_LOSS_REASON)
 
     total = won_amt + lost_amt
     lost_rate = None if not total else lost_amt / total * 100.0
@@ -1368,6 +1365,10 @@ def _facts(customer_type, odm_share_pct, chains, lang):
 
 def build(erp_customer_id, lang="zh-TW"):
     lang = eli5_text.normalize_lang(lang)
+    with numfmt.use_lang(lang):
+        return _build(erp_customer_id, lang)
+
+def _build(erp_customer_id, lang):
     vip = metrics.vip_customer(erp_customer_id)
     if not vip:
         return None

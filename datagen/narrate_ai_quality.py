@@ -11,7 +11,7 @@ import time
 from collections import Counter, defaultdict
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
-from db import get_crm_connection
+from db import get_showcase_connection
 from llm import complete, LLMError, LLM_MODEL, _CHAT_COMPLETIONS_URL
 from narrate_text_utils import ensure_terminal_period
 from narrate_text_utils import (

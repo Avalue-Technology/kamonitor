@@ -111,21 +111,24 @@ _NARRATIVE_COLUMNS = (
     "model_name, endpoint, elapsed_ms, generated_at"
 )
 _FETCH_SQL = (
-    "SELECT " + _NARRATIVE_COLUMNS + " FROM kam_ai_narrative "
-    "WHERE narrative_type=%s AND erp_customer_id <=> %s AND lang=%s "
+    "SELECT " + _NARRATIVE_COLUMNS + " FROM ai_narrative "
+    "WHERE narrative_type=%s AND erp_customer_id IS NOT DISTINCT FROM %s AND lang=%s "
     "ORDER BY generated_at DESC LIMIT 1"
 )
 
 DEFAULT_LANG = "zh-TW"
-_SUPPORTED_LANGS = ("zh-TW", "en")
-_SUPPORTED_SUMMARY_LANGS = ("zh-TW", "en", "ja", "ko")
+_SUPPORTED_LANGS = ("zh-TW", "en", "de")
+_SUPPORTED_SUMMARY_LANGS = ("zh-TW", "en", "ja", "ko", "de")
 
 def _normalize_lang(lang):
     if not lang:
         return DEFAULT_LANG
     if lang in _SUPPORTED_LANGS:
         return lang
-    return "en" if lang.lower().startswith("en") else DEFAULT_LANG
+    low = lang.lower()
+    if low.startswith("de"):
+        return "de"
+    return "en" if low.startswith("en") else DEFAULT_LANG
 
 def _normalize_summary_lang(lang):
     if not lang:
@@ -137,6 +140,8 @@ def _normalize_summary_lang(lang):
         return "ja"
     if low.startswith("ko"):
         return "ko"
+    if low.startswith("de"):
+        return "de"
     if low.startswith("en"):
         return "en"
     return DEFAULT_LANG
@@ -146,7 +151,7 @@ def _fetch_narrative_row(narrative_type, erp_customer_id=None, lang=DEFAULT_LANG
     row = db.query_one(_FETCH_SQL, (narrative_type, erp_customer_id, lang))
     if row is not None:
         return row
-    if lang in ("ja", "ko"):
+    if lang in ("ja", "ko", "de"):
         row = db.query_one(_FETCH_SQL, (narrative_type, erp_customer_id, "en"))
         if row is not None:
             return row
@@ -190,7 +195,7 @@ def _run_translate(only=None, narrative_type=None, lang="en"):
 def _run_translate_for_summary_lang(lang, only=None, narrative_type=None):
     norm = _normalize_summary_lang(lang)
     order = [norm] if norm != DEFAULT_LANG else []
-    order += [l for l in ("en", "ja", "ko") if l not in order]
+    order += [l for l in ("en", "ja", "ko", "de") if l not in order]
     if narrative_type not in ("sales_summary", "quality_summary", "today_focus", "growth_reading", "quality_reading"):
         order = ["en"]
     for l in order:
@@ -218,7 +223,7 @@ def regenerate_today_focus_narrative(lang: str = Query(DEFAULT_LANG)):
 
     row = _fetch_narrative_row("today_focus", None, lang)
     if not row:
-        raise HTTPException(500, "narrate_ai.py 執行成功但 kam_ai_narrative 查不到新資料，請檢查子行程輸出")
+        raise HTTPException(500, "narrate_ai.py 執行成功但 ai_narrative 查不到新資料，請檢查子行程輸出")
     return _shape_narrative(row)
 
 @router.get("/narratives/growth-reading")
@@ -241,7 +246,7 @@ def regenerate_growth_reading_narrative(lang: str = Query(DEFAULT_LANG)):
 
     row = _fetch_narrative_row("growth_reading", None, lang)
     if not row:
-        raise HTTPException(500, "narrate_ai.py 執行成功但 kam_ai_narrative 查不到新資料，請檢查子行程輸出")
+        raise HTTPException(500, "narrate_ai.py 執行成功但 ai_narrative 查不到新資料，請檢查子行程輸出")
     return _shape_narrative(row)
 
 @router.get("/narratives/quality-reading")
@@ -264,7 +269,7 @@ def regenerate_quality_reading_narrative(lang: str = Query(DEFAULT_LANG)):
 
     row = _fetch_narrative_row("quality_reading", None, lang)
     if not row:
-        raise HTTPException(500, "narrate_ai.py 執行成功但 kam_ai_narrative 查不到新資料，請檢查子行程輸出")
+        raise HTTPException(500, "narrate_ai.py 執行成功但 ai_narrative 查不到新資料，請檢查子行程輸出")
     return _shape_narrative(row)
 
 def _first_paragraph(content):
@@ -283,7 +288,7 @@ def get_home_carousel(lang: str = Query(DEFAULT_LANG)):
     today_focus_row = _fetch_narrative_row("today_focus", None, lang)
     today_focus = _shape_narrative(today_focus_row) if today_focus_row else None
 
-    vip_rows = db.query("SELECT erp_customer_id, display_name FROM kam_vip_customer ORDER BY sort_order")
+    vip_rows = db.query("SELECT erp_customer_id, display_name FROM vip_customer ORDER BY sort_order")
     customers = []
     for vip in vip_rows:
         erp_customer_id = vip["erp_customer_id"]
@@ -359,14 +364,14 @@ def regenerate_customer_narrative(
     if not row:
         raise HTTPException(
             500,
-            "narrate_ai.py 執行成功但 kam_ai_narrative 查不到新資料（type=%s），請檢查子行程輸出"
+            "narrate_ai.py 執行成功但 ai_narrative 查不到新資料（type=%s），請檢查子行程輸出"
             % narrative_type,
         )
     return _shape_narrative(row)
 
 _CLUE_QA_NARRATIVE_TYPE = "clue_qa"
 _CLUE_QA_FETCH_SQL = (
-    "SELECT " + _NARRATIVE_COLUMNS + " FROM kam_ai_narrative "
+    "SELECT " + _NARRATIVE_COLUMNS + " FROM ai_narrative "
     "WHERE narrative_type=%s AND scope_key=%s AND lang=%s "
     "ORDER BY generated_at DESC LIMIT 1"
 )
@@ -387,6 +392,8 @@ def _fetch_clue_qa_row(erp_customer_id, chain_key, question_id, lang=DEFAULT_LAN
     scope_key = _clue_qa_scope_key(erp_customer_id, chain_key, question_id)
     lang = _normalize_lang(lang)
     row = db.query_one(_CLUE_QA_FETCH_SQL, (_CLUE_QA_NARRATIVE_TYPE, scope_key, lang))
+    if row is None and lang == "de":
+        row = db.query_one(_CLUE_QA_FETCH_SQL, (_CLUE_QA_NARRATIVE_TYPE, scope_key, "en"))
     if row is None and lang != DEFAULT_LANG:
         row = db.query_one(
             _CLUE_QA_FETCH_SQL, (_CLUE_QA_NARRATIVE_TYPE, scope_key, DEFAULT_LANG))
@@ -464,6 +471,6 @@ def regenerate_clue_qa(erp_customer_id: str, chain_key: str, question_id: str,
     if not row:
         raise HTTPException(
             500,
-            "narrate_clue_qa.py 執行成功但 kam_ai_narrative 查不到新資料，請檢查子行程輸出",
+            "narrate_clue_qa.py 執行成功但 ai_narrative 查不到新資料，請檢查子行程輸出",
         )
     return _shape_narrative(row)

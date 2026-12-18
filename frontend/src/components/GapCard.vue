@@ -2,6 +2,7 @@
 import { ref, computed } from 'vue'
 import { useI18n } from 'vue-i18n'
 import EChart from './EChart.vue'
+import { formatAxisPct } from '../utils/format'
 import Eli5ClueDialog from './Eli5ClueDialog.vue'
 
 const props = defineProps({
@@ -10,7 +11,7 @@ const props = defineProps({
   erpCustomerId: { type: String, default: null },
 })
 
-const { t } = useI18n()
+const { t, locale } = useI18n()
 
 const hasQuestions = computed(() => (props.chain.questions || []).length > 0)
 const showClueDialog = ref(false)
@@ -66,7 +67,7 @@ const barMax = computed(() => {
   const chain = props.chain
   return Math.max(chain.left?.cur || 0, chain.right?.cur || 0) || 1
 })
-const barScale = computed(() => (props.chain.left?.share_pct != null ? 62 : 78))
+const barScale = computed(() => (props.chain.left?.share_pct != null ? 62 : 78) - (locale.value === 'de' ? 18 : 0))
 const barLeftPct = computed(() => ((props.chain.left?.cur || 0) / barMax.value) * barScale.value)
 const barRightPct = computed(() => ((props.chain.right?.cur || 0) / barMax.value) * barScale.value)
 
@@ -234,14 +235,14 @@ const chartOption = computed(() => {
           <span class="gap-hbar__label">{{ chain.left?.label }}</span>
           <div class="gap-hbar__track">
             <div class="gap-hbar__fill" :style="{ width: barLeftPct + '%', background: 'var(--e-series-a)' }" />
-            <b :style="{ left: `calc(${barLeftPct}% + 8px)` }">{{ chain.left?.display }}<span v-if="chain.left?.share_pct != null" class="gap-hbar__share">（{{ chain.left.share_pct }}%）</span></b>
+            <b :style="{ left: `calc(${barLeftPct}% + 8px)` }">{{ chain.left?.display }}<span v-if="chain.left?.share_pct != null" class="gap-hbar__share">（{{ formatAxisPct(chain.left.share_pct) }}）</span></b>
           </div>
         </div>
         <div class="gap-hbar">
           <span class="gap-hbar__label">{{ chain.right?.label }}</span>
           <div class="gap-hbar__track">
             <div class="gap-hbar__fill" :style="{ width: barRightPct + '%', background: 'var(--e-series-b)' }" />
-            <b :style="{ left: `calc(${barRightPct}% + 8px)` }">{{ chain.right?.display }}<span v-if="chain.right?.share_pct != null" class="gap-hbar__share">（{{ chain.right.share_pct }}%）</span></b>
+            <b :style="{ left: `calc(${barRightPct}% + 8px)` }">{{ chain.right?.display }}<span v-if="chain.right?.share_pct != null" class="gap-hbar__share">（{{ formatAxisPct(chain.right.share_pct) }}）</span></b>
           </div>
         </div>
         <p v-if="chain.chart_note" class="gap-hbars__note">{{ chain.chart_note }}</p>

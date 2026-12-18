@@ -10,8 +10,8 @@ ASSUMED_GROSS_MARGIN_PCT = 25.0
 
 def _model_first_order_date(erp_customer_id, model):
     try:
-        row = db.query_one(
-            "SELECT MIN(o.order_date) d FROM erp_sales_order_item si "
+        rows = db.query(
+            "SELECT o.order_date d FROM erp_sales_order_item si "
             "JOIN erp_sales_order o ON si.order_no = o.order_no "
             "WHERE o.erp_customer_id = %s AND si.model = %s",
             (erp_customer_id, model),
@@ -19,16 +19,20 @@ def _model_first_order_date(erp_customer_id, model):
     except Exception:
         logger.exception("查詢首張訂單日失敗（%s/%s）", erp_customer_id, model)
         return None
-    return row["d"] if row and row["d"] else None
+    return min((r["d"] for r in rows if r["d"]), default=None)
 
 def _model_monthly_revenue(erp_customer_id, model, start):
-    return db.query(
-        "SELECT DATE_FORMAT(o.order_date, '%%Y-%%m') AS ym, SUM(si.amount_usd) AS revenue "
+    rows = db.query(
+        "SELECT o.order_date, si.amount_usd "
         "FROM erp_sales_order_item si JOIN erp_sales_order o ON si.order_no = o.order_no "
-        "WHERE o.erp_customer_id = %s AND si.model = %s AND o.order_date >= %s "
-        "GROUP BY ym ORDER BY ym",
+        "WHERE o.erp_customer_id = %s AND si.model = %s AND o.order_date >= %s",
         (erp_customer_id, model, start),
     )
+    revenue = {}
+    for r in rows:
+        ym = r["order_date"].strftime("%Y-%m")
+        revenue[ym] = revenue.get(ym, 0) + (r["amount_usd"] or 0)
+    return [{"ym": ym, "revenue": revenue[ym]} for ym in sorted(revenue)]
 
 def production_roi(erp_customer_id, model):
     row = odm_catalog.get_model(model)
@@ -90,16 +94,16 @@ def production_roi(erp_customer_id, model):
 
 def _development_project_opportunity(erp_customer_id, model):
     account_row = db.query_one(
-        "SELECT account_id FROM kam_vip_customer WHERE erp_customer_id = %s", (erp_customer_id,)
+        "SELECT account_id FROM vip_customer WHERE erp_customer_id = %s", (erp_customer_id,)
     )
     if not account_row:
         return None
     try:
         return db.query_one(
-            "SELECT OpportunityID, SalesCyclePhase, LifeCycleStatusCodeText, "
-            "ExpectedProcessingStartDate, ExpectedProcessingEndDate FROM Opportunity "
-            "WHERE AccountID = %s AND Product = %s AND SalesCycle = 'ODM/DMS' "
-            "ORDER BY ExpectedProcessingStartDate DESC LIMIT 1",
+            "SELECT opportunity_id, sales_cycle_phase, life_cycle_status_code_text, "
+            "expected_processing_start_date, expected_processing_end_date FROM opportunity "
+            "WHERE account_id = %s AND product = %s AND sales_cycle = 'ODM/DMS' "
+            "ORDER BY expected_processing_start_date DESC LIMIT 1",
             (account_row["account_id"], model),
         )
     except Exception:
@@ -118,7 +122,7 @@ def development_status(erp_customer_id, model):
     )
 
     opp = _development_project_opportunity(erp_customer_id, model)
-    opportunity_id = opp["OpportunityID"] if opp else None
+    opportunity_id = opp["opportunity_id"] if opp else None
 
     months_to_mp = None
     if mp_date:
@@ -132,9 +136,9 @@ def development_status(erp_customer_id, model):
         "nre_spent_pct": nre_spent_pct,
         "nre_spent_usd": nre_spent_usd,
         "opportunity_id": opportunity_id,
-        "sales_cycle_phase": opp["SalesCyclePhase"] if opp else None,
-        "lifecycle_status": opp["LifeCycleStatusCodeText"] if opp else None,
-        "project_start_date": opp["ExpectedProcessingStartDate"] if opp else None,
+        "sales_cycle_phase": opp["sales_cycle_phase"] if opp else None,
+        "lifecycle_status": opp["life_cycle_status_code_text"] if opp else None,
+        "project_start_date": opp["expected_processing_start_date"] if opp else None,
     }
 
 def customer_odm_summary(erp_customer_id):

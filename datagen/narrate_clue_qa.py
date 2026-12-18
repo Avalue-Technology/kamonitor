@@ -8,7 +8,7 @@ import sys
 import time
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
-from db import get_crm_connection
+from db import get_showcase_connection
 from llm import complete, LLMError, LLM_MODEL, _CHAT_COMPLETIONS_URL
 from narrate_text_utils import clean_text
 from narrate_ai import (
@@ -1069,7 +1069,7 @@ ORDERS_VS_SHIPMENTS_ADDENDUM = """
 PIPELINE_VS_ORDERS_ADDENDUM = """
 補充規則（只適用於「未來是否有案源進駐」這張卡，比較未來商機金額與近期訂單金額）：
 
-1. 「未來 6 個月商機金額」是還在爭取中、尚未成交的金額（Opportunity 系統裡
+1. 「未來 6 個月商機金額」是還在爭取中、尚未成交的金額（opportunity 系統裡
    還沒判定 Won/Lost/Stopped 的案子），不是已經確定會發生的訂單金額。不准
    說「這些商機保證會成交」「商機已經等於訂單」，也不准假設商機一定會照
    數字轉換成未來的訂單。這張卡的重點就是把兩個金額並排比較（這正是這條
@@ -1308,15 +1308,15 @@ def _retry_feedback(base_prompt, err):
 
 def write_clue_qa_narrative(erp_customer_id, scope_key, content, fact_json, model_name, endpoint, elapsed_ms):
     now = datetime.datetime.now()
-    conn = get_crm_connection()
+    conn = get_showcase_connection()
     try:
         with conn.cursor() as cur:
             cur.execute(
-                "DELETE FROM kam_ai_narrative WHERE scope=%s AND narrative_type=%s AND scope_key=%s",
+                "DELETE FROM ai_narrative WHERE scope=%s AND narrative_type=%s AND scope_key=%s",
                 ("customer", "clue_qa", scope_key),
             )
             cur.execute(
-                "INSERT INTO kam_ai_narrative "
+                "INSERT INTO ai_narrative "
                 "(scope, erp_customer_id, narrative_type, lang, scope_key, period, content, fact_json, "
                 " model_name, endpoint, elapsed_ms, generated_at) "
                 "VALUES (%s,%s,%s,%s,%s,NULL,%s,%s,%s,%s,%s,%s)",

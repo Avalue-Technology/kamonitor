@@ -14,7 +14,7 @@ logger = logging.getLogger(__name__)
 
 def _signal_summary(erp_customer_id):
     rows = db.query(
-        "SELECT signal_id, signal_type, severity FROM kam_cross_signal WHERE erp_customer_id = %s",
+        "SELECT signal_id, signal_type, severity FROM cross_signal WHERE erp_customer_id = %s",
         (erp_customer_id,),
     )
     if not rows:
@@ -55,7 +55,7 @@ def _basic_and_sales(vip, erp_cust, significant_amount_threshold=None):
 
 @router.get("/customers")
 def list_customers(
-    customer_model: str | None = Query(None, description="依 Account.CustomerModel 篩選（Project Base / Product Base / Channel）"),
+    customer_model: str | None = Query(None, description="依 Account.customer_model 篩選（Project Base / Product Base / Channel）"),
     industry: str | None = Query(None, description="依 Account.Industry 篩選"),
 ):
     result = []
@@ -171,8 +171,9 @@ def put_thresholds(erp_customer_id: str, body: dict):
         db.execute(
             "INSERT INTO qa_customer_config (customer_id, metric_type, direction, yellow_threshold, red_threshold, "
             "is_active, updated_by, update_time) VALUES (%s, %s, %s, %s, %s, 1, %s, %s) "
-            "ON DUPLICATE KEY UPDATE direction=VALUES(direction), yellow_threshold=VALUES(yellow_threshold), "
-            "red_threshold=VALUES(red_threshold), is_active=1, updated_by=VALUES(updated_by), update_time=VALUES(update_time)",
+            "ON CONFLICT (customer_id, metric_type) DO UPDATE SET direction=EXCLUDED.direction, "
+            "yellow_threshold=EXCLUDED.yellow_threshold, red_threshold=EXCLUDED.red_threshold, is_active=1, "
+            "updated_by=EXCLUDED.updated_by, update_time=EXCLUDED.update_time",
             (erp_customer_id, metric, direction, yellow, red, "kamonitor-api", now),
         )
         updated.append(metric)

@@ -1,14 +1,15 @@
 
 from . import eli5_text
+from . import numfmt
 from . import metrics
 from .. import db
 from .. import risk as risk_mod
 
 def _parent_group_by_customer():
     rows = db.query(
-        "SELECT v.erp_customer_id, a.ParentGroup pg "
-        "FROM kam_vip_customer v JOIN Account a ON a.AccountID = v.account_id "
-        "WHERE a.ParentGroup IS NOT NULL AND a.ParentGroup <> ''"
+        "SELECT v.erp_customer_id, a.parent_group pg "
+        "FROM vip_customer v JOIN account a ON a.account_id = v.account_id "
+        "WHERE a.parent_group IS NOT NULL AND a.parent_group <> ''"
     )
     return {r["erp_customer_id"]: r["pg"] for r in rows}
 
@@ -39,7 +40,7 @@ TREND_PERIODS = 12
 def _pct(value, digits):
     if value is None:
         return None
-    return f"{float(value) * 100:.{digits}f}%"
+    return numfmt.pct(float(value) * 100, digits)
 
 def _display(metric, value, lang):
     if value is None:
@@ -119,6 +120,10 @@ _RISK_RANK = {"R": 0, "Y": 1, "G": 2, None: 3}
 
 def build_overview(lang="zh-TW"):
     lang = eli5_text.normalize_lang(lang)
+    with numfmt.use_lang(lang):
+        return _build_overview(lang)
+
+def _build_overview(lang):
     vips = metrics.vip_customers()
     parent_groups = _parent_group_by_customer()
     points = []
@@ -184,6 +189,10 @@ def _model_overall_risk(detail):
 
 def build_customer(erp_customer_id, lang="zh-TW"):
     lang = eli5_text.normalize_lang(lang)
+    with numfmt.use_lang(lang):
+        return _build_customer(erp_customer_id, lang)
+
+def _build_customer(erp_customer_id, lang):
     vip = metrics.vip_customer(erp_customer_id)
     if not vip:
         return None

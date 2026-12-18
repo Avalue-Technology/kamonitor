@@ -1,6 +1,5 @@
 import os
 import re
-import pymysql
 
 _ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 _ENV_PATH = os.path.join(_ROOT, ".env")
@@ -23,9 +22,11 @@ def _load_env(path=_ENV_PATH):
             values[key] = val
     return values
 
-ENV = {**_load_env(), **{k: v for k, v in os.environ.items() if k.startswith("MYSQL_")}}
+ENV = {**_load_env(), **{k: v for k, v in os.environ.items() if k.startswith(("MYSQL_", "PG_"))}}
 
 def get_crm_connection(database=None):
+    import pymysql
+
     return pymysql.connect(
         host=ENV["MYSQL_CRM_HOST"],
         user=ENV["MYSQL_CRM_USERNAME"],
@@ -35,6 +36,27 @@ def get_crm_connection(database=None):
         cursorclass=pymysql.cursors.DictCursor,
         autocommit=False,
     )
+
+def get_showcase_connection():
+    import psycopg
+    from psycopg.adapt import Loader
+    from psycopg.rows import dict_row
+
+    class _JsonAsText(Loader):
+        def load(self, data):
+            return bytes(data).decode("utf-8")
+
+    host, _, port = ENV.get("PG_HOST", "127.0.0.1").partition(":")
+    conn = psycopg.connect(
+        host=host, port=int(ENV.get("PG_PORT") or port or 5432),
+        user=ENV.get("PG_USERNAME"), password=ENV.get("PG_PASSWORD"),
+        dbname=ENV.get("PG_DATABASE", "kamonitor"),
+        options="-c search_path=%s" % ENV.get("PG_SEARCH_PATH", "enterprise,kamonitor"),
+        row_factory=dict_row, autocommit=False,
+    )
+    for t in ("json", "jsonb"):
+        conn.adapters.register_loader(t, _JsonAsText)
+    return conn
 
 def get_catalog_connection():
     return get_crm_connection(database="product_catalog")

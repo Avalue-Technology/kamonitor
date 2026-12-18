@@ -1,6 +1,7 @@
 <script setup>
 import { computed } from 'vue'
 import { useI18n } from 'vue-i18n'
+import { formatFraction, formatInt } from '../utils/format'
 
 const props = defineProps({
   data: { type: Object, required: true },
@@ -43,7 +44,7 @@ function cellKind(row) {
 }
 
 function pct(v) {
-  return `${(v * 100).toFixed(2)}%`
+  return formatFraction(v, 2)
 }
 
 function cellText(row) {
@@ -53,7 +54,7 @@ function cellText(row) {
 
 function tip(c, row) {
   const m = rma(row)
-  const lines = [`${c.id} ${c.name}`, row.model, t('eli5.overview.modelMatrix.tipShip', { qty: row.shipment_qty.toLocaleString() })]
+  const lines = [`${c.id} ${c.name}`, row.model, t('eli5.overview.modelMatrix.tipShip', { qty: formatInt(row.shipment_qty) })]
   if (m && m.value !== null && m.value !== undefined) {
     lines.push(t('eli5.overview.modelMatrix.tipRma', { pct: pct(m.value), count: m.count ?? 0 }))
     if (m.reliable === false) lines.push(t('eli5.overview.modelMatrix.tipFew', { min: props.data.min_qty }))

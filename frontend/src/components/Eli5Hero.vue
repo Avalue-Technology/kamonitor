@@ -1,4 +1,5 @@
 <script setup>
+import { formatPeriod } from '../utils/format'
 import { i18n } from '../i18n'
 import { computed, nextTick, onMounted, onUnmounted, ref, watch } from 'vue'
 import { RouterLink } from 'vue-router'
@@ -19,7 +20,7 @@ const props = defineProps({
   regenerateApiPath: { type: String, default: '/api/narratives/today/regenerate' },
 })
 
-const { t } = useI18n()
+const { t, locale } = useI18n()
 
 const { effective: summaryLang, setOverride: setSummaryLangOverride } = useSummaryLang()
 const SUMMARY_LANG_OPTIONS = [
@@ -27,6 +28,7 @@ const SUMMARY_LANG_OPTIONS = [
   { value: 'en', label: 'EN' },
   { value: 'ja', label: '日本語' },
   { value: 'ko', label: '한국어' },
+  { value: 'de', label: 'Deutsch' },
 ]
 function onLangChange(event) {
   setSummaryLangOverride(event.target.value)
@@ -202,13 +204,13 @@ const focusBlocks = computed(() => buildBlocks(currentSlide.value?.narrative, { 
 const qualityBlocks = computed(() => buildBlocks(currentSlide.value?.customer?.quality))
 const salesBlocks = computed(() => buildBlocks(currentSlide.value?.customer?.sales))
 
-const AI_TRANSLATION_NOTE = { ja: 'AI翻訳・参考情報です', ko: 'AI 번역, 참고용입니다' }
-const SUMMARY_LANG_NATIVE_LABEL = { ja: '日本語', ko: '한국어' }
+const AI_TRANSLATION_NOTE = { ja: 'AI翻訳・参考情報です', ko: 'AI 번역, 참고용입니다', de: 'KI-Übersetzung, nur zur Orientierung' }
+const SUMMARY_LANG_NATIVE_LABEL = { ja: '日本語', ko: '한국어', de: 'Deutsch' }
 function fallbackNoteFor(narrative) {
   if (!narrative) return ''
   const requested = summaryLang.value
   const actual = narrative.lang
-  if (!actual || !['ja', 'ko'].includes(requested) || actual === requested) return ''
+  if (!actual || !['ja', 'ko', 'de'].includes(requested) || actual === requested) return ''
   const actualLabel = t(actual === 'en' ? 'eli5.aiCard.langNameEn' : 'eli5.aiCard.langNameZhTW')
   return t('eli5.aiCard.summaryLangFallbackNote', {
     requested: SUMMARY_LANG_NATIVE_LABEL[requested],
@@ -253,7 +255,7 @@ const measureSlides = computed(() =>
       <div class="eli5-hero__title">
         <h2 class="eli5-hero__h2">{{ t('eli5.hero.title') }}</h2>
         <span class="eli5-pill eli5-pill--accent">{{ t('eli5.hero.pill') }}</span>
-        <span class="eli5-hero__meta num">{{ t('eli5.hero.meta', { period: props.period, count: props.count }) }}</span>
+        <span class="eli5-hero__meta num">{{ t('eli5.hero.meta', { period: locale === 'de' ? formatPeriod(props.period) : props.period, count: props.count }) }}</span>
       </div>
       <div class="eli5-hero__control-row">
         <div class="eli5-hero__control-left">

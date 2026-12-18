@@ -13,7 +13,7 @@ KAMonitor 是一套 VIP 客戶經營儀表板的展示版：把銷售成長與�
 - **Overview** — a quality bubble chart, a model × customer risk matrix, a risk ranking, and a growth matrix (revenue share × growth vs. the company), each with a short AI reading.
 - **Customer page** — a *Sales* tab and a *Quality* tab. Each finding is a card you can open to see the underlying numbers.
 - **Traceable AI text** — every number in the AI text comes from a fact list computed with SQL and rules; the model only rewrites the facts into sentences.
-- English, Traditional Chinese and Simplified Chinese UI. Simplified Chinese is converted from Traditional Chinese with [OpenCC](https://github.com/BYVoid/OpenCC) at runtime.
+- English, German, Traditional Chinese and Simplified Chinese UI. Simplified Chinese is converted from Traditional Chinese with [OpenCC](https://github.com/BYVoid/OpenCC) at runtime.
 
 The AI text is pre-generated and shipped with the demo data, so no LLM is needed to run the demo. Connect an LLM (see below) to turn on the "Regenerate" buttons and generate the summaries yourself.
 
@@ -30,7 +30,17 @@ Requires Docker with Compose v2.
 
 3. Open http://localhost:8111
 
-The first start imports the demo data into MySQL, which takes about a minute. To reset the data, run `docker compose down -v` and start again.
+The first start imports the demo data into PostgreSQL, which takes about a minute. To reset the data, run `docker compose down -v` and start again.
+
+### Upgrading from v1.x
+
+v2.0 moved the database from MySQL to PostgreSQL. Remove the old data volume and download the new `kamonitor_demo.sql.gz` before starting:
+
+```bash
+docker compose down -v
+# replace db/kamonitor_demo.sql.gz with the v2.0 file from Releases
+docker compose up --build
+```
 
 ## Regenerating AI summaries (optional)
 
@@ -59,18 +69,19 @@ db/         put the demo data dump here
 
 ## Running without Docker
 
-You need MySQL 8, Python 3.12 and Node.js 20+.
+You need PostgreSQL 17, Python 3.12 and Node.js 20+.
 
 ```bash
-# Import the demo data into a database named kamonitor
-gunzip -c db/kamonitor_demo.sql.gz | mysql -u <user> -p kamonitor
+# Import the demo data into a new, empty database named kamonitor
+createdb -U <user> kamonitor
+gunzip -c db/kamonitor_demo.sql.gz | psql -U <user> -d kamonitor
 
 # Build the frontend
 cd frontend && npm ci && npm run build && cd ..
 
 # Start the backend (serves the frontend too)
 pip install -r backend/requirements.txt
-export MYSQL_CRM_HOST=127.0.0.1 MYSQL_CRM_DATABASE=kamonitor MYSQL_CRM_USERNAME=<user> MYSQL_CRM_PASSWORD=<password>
+export PG_HOST=127.0.0.1 PG_DATABASE=kamonitor PG_USERNAME=<user> PG_PASSWORD=<password>
 uvicorn app.main:app --app-dir backend --host 0.0.0.0 --port 8111
 ```
 

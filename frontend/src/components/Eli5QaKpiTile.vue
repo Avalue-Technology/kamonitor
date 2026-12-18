@@ -3,6 +3,7 @@ import { computed } from 'vue'
 import { useI18n } from 'vue-i18n'
 import EChart from './EChart.vue'
 import { cssVar } from '../utils/cssVar'
+import { formatPp } from '../utils/format'
 
 const props = defineProps({
   kpi: { type: Object, required: true },
@@ -34,7 +35,7 @@ const delta = computed(() => {
     const rounded = Number(pp.toFixed(decimals))
     txt = rounded === 0
       ? t('eli5.kpiTile.flatDelta')
-      : `${rounded > 0 ? '+' : ''}${pp.toFixed(decimals)}pp`
+      : formatPp(pp, decimals)
   }
   const arrow = m.trend === 'up' ? '▲' : m.trend === 'down' ? '▼' : '–'
   const colorVar = m.trend_good === true ? 'var(--e-good)' : m.trend_good === false ? 'var(--e-bad)' : 'var(--e-flat)'

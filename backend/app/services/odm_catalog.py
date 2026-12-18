@@ -33,11 +33,11 @@ def _load():
     try:
         raw = db.query(
             "SELECT model, erp_customer_id, product_line, stage, mp_since, "
-            "expected_mp_date, nre_cost_usd, nre_spent_pct FROM kam_odm_model"
+            "expected_mp_date, nre_cost_usd, nre_spent_pct FROM odm_model"
         )
         rows = [_normalize(r) for r in raw]
     except Exception:
-        logger.exception("odm_catalog: 讀取 kam_odm_model 失敗，暫時視為沒有 ODM 機種")
+        logger.exception("odm_catalog: 讀取 odm_model 失敗，暫時視為沒有 ODM 機種")
         rows = []
     with _lock:
         _cache_rows = rows

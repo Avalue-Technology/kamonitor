@@ -11,7 +11,7 @@ import time
 from collections import Counter, defaultdict
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
-from db import get_crm_connection
+from db import get_showcase_connection
 from llm import complete, LLMError, LLM_MODEL, _CHAT_COMPLETIONS_URL
 from narrate_text_utils import (
     clean_text, FORBIDDEN_RESIDUAL_RE_STRICT, _round_robin_assign, TAG_RE, parse_response,
@@ -61,12 +61,11 @@ def _sales_bucket_desc(fr, b, total_tok=None):
 SALES_GATE_PCT_MIN_DENOM = 5
 
 def _open_odm_pipeline_count(account_id):
-    row = be_db.query_one(
-        "SELECT COUNT(*) c FROM Opportunity WHERE AccountID=%s AND SalesCycle='ODM/DMS' "
-        "AND LifeCycleStatusCodeText IN ('Open','In Process')",
+    return len(be_db.query(
+        "SELECT opportunity_id FROM opportunity WHERE account_id=%s AND sales_cycle='ODM/DMS' "
+        "AND life_cycle_status_code_text IN ('Open','In Process')",
         (account_id,),
-    )
-    return row["c"] if row else 0
+    ))
 
 SALES_SCENARIO_TONE = {
     "S0": "無",

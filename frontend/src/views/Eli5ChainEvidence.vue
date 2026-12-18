@@ -4,7 +4,7 @@ import { useI18n } from 'vue-i18n'
 import { getChainEvidence } from '../api/endpoints'
 import { useAsyncWatch } from '../composables/useAsync'
 import { useCustomerDirectory } from '../composables/useCustomerDirectory'
-import { formatInt, formatUSDFull } from '../utils/format'
+import { formatInt, formatUSDFull, formatAxisPct, formatDate } from '../utils/format'
 
 const props = defineProps({
   id: { type: String, required: true },
@@ -30,8 +30,14 @@ function fmt(value, kind) {
   if (value == null) return '—'
   if (kind === 'money') return formatUSDFull(value)
   if (kind === 'int') return formatInt(value)
-  if (kind === 'pct') return `${value}%`
+  if (kind === 'pct') return formatAxisPct(value)
+  if (kind === 'date') return formatDate(value)
   return value
+}
+
+function fmtParams(params) {
+  if (!params) return params
+  return Object.fromEntries(Object.entries(params).map(([k, v]) => [k, typeof v === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(v) ? formatDate(v) : v]))
 }
 
 function cell(row, col) {
@@ -88,17 +94,17 @@ function toggle(section, table) {
       </header>
 
       <section v-for="section in data.sections" :key="section.key" class="eli5-ev-section">
-        <h2>{{ t(section.title, section.title_params) }}</h2>
+        <h2>{{ t(section.title, fmtParams(section.title_params)) }}</h2>
 
         <div class="eli5-ev-summary">
           <div v-for="(tile, i) in section.tiles" :key="i" class="eli5-ev-summary-group">
-            <div class="eli5-ev-summary-title">{{ t(tile.label, tile.params) }}</div>
+            <div class="eli5-ev-summary-title">{{ t(tile.label, fmtParams(tile.params)) }}</div>
             <div class="eli5-ev-tile-value">{{ fmt(tile.value, tile.kind) }}</div>
           </div>
         </div>
 
         <div v-for="table in tablesOf(section)" :key="table.key" class="eli5-ev-block">
-          <h3 v-if="table.label != null">{{ t(table.label, table.params) }}（{{ table.rows.length }}）</h3>
+          <h3 v-if="table.label != null">{{ t(table.label, fmtParams(table.params)) }}（{{ table.rows.length }}）</h3>
           <div v-if="!table.rows.length" class="eli5-ev-empty">{{ t('eli5.evidence.noRows') }}</div>
           <template v-else>
             <div class="eli5-ev-table-wrap">

@@ -11,7 +11,7 @@ import time
 from collections import Counter, defaultdict
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
-from db import get_crm_connection
+from db import get_showcase_connection
 from llm import complete, LLMError, LLM_MODEL, _CHAT_COMPLETIONS_URL
 from narrate_text_utils import ensure_terminal_period
 from narrate_text_utils import (
@@ -133,7 +133,7 @@ def _color_customer_focus_text(fr, point, best_signal_by_cid):
     sig_row = best_signal_by_cid.get(cid)
 
     if sig_row and sig_row["signal_type"] == "growth_quality_risk":
-        ev_row = be_db.query_one("SELECT evidence FROM kam_cross_signal WHERE signal_id=%s", (sig_row["signal_id"],))
+        ev_row = be_db.query_one("SELECT evidence FROM cross_signal WHERE signal_id=%s", (sig_row["signal_id"],))
         ev = be_metrics.parse_json_field(ev_row["evidence"]) if ev_row else {}
         phrases = _signal_numeric_facts(fr, "growth_quality_risk", ev)
         sig_label = SIGNAL_TYPE_CN["growth_quality_risk"]
@@ -153,7 +153,7 @@ def _color_customer_focus_text(fr, point, best_signal_by_cid):
 
     extra = ""
     if sig_row:
-        ev_row = be_db.query_one("SELECT evidence FROM kam_cross_signal WHERE signal_id=%s", (sig_row["signal_id"],))
+        ev_row = be_db.query_one("SELECT evidence FROM cross_signal WHERE signal_id=%s", (sig_row["signal_id"],))
         ev = be_metrics.parse_json_field(ev_row["evidence"]) if ev_row else {}
         sig_phrases = _signal_numeric_facts(fr, sig_row["signal_type"], ev)
         sig_label = SIGNAL_TYPE_CN.get(sig_row["signal_type"], sig_row["signal_type"])
@@ -203,7 +203,7 @@ def _sales_domain_signal_sentence(fr, all_signal_rows):
     top = candidates[0]
     name_lit = fr.literal(top["display_name"])
     sig_label = SIGNAL_TYPE_CN.get(top["signal_type"], top["signal_type"])
-    ev_row = be_db.query_one("SELECT evidence FROM kam_cross_signal WHERE signal_id=%s", (top["signal_id"],))
+    ev_row = be_db.query_one("SELECT evidence FROM cross_signal WHERE signal_id=%s", (top["signal_id"],))
     ev = be_metrics.parse_json_field(ev_row["evidence"]) if ev_row else {}
     fr.set_domain("signal")
     phrases = _signal_numeric_facts(fr, top["signal_type"], ev)

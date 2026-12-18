@@ -24,10 +24,12 @@ def _load_env(path=_ENV_PATH):
 
 ENV = {**_load_env(), **os.environ}
 
-MYSQL_HOST = ENV.get("MYSQL_CRM_HOST", "127.0.0.1")
-MYSQL_DATABASE = ENV.get("MYSQL_CRM_DATABASE", "kamonitor")
-MYSQL_USERNAME = ENV.get("MYSQL_CRM_USERNAME")
-MYSQL_PASSWORD = ENV.get("MYSQL_CRM_PASSWORD")
+PG_HOST, _, _port = ENV.get("PG_HOST", "127.0.0.1").partition(":")
+PG_PORT = int(ENV.get("PG_PORT") or _port or 5432)
+PG_DATABASE = ENV.get("PG_DATABASE", "kamonitor")
+PG_USERNAME = ENV.get("PG_USERNAME")
+PG_PASSWORD = ENV.get("PG_PASSWORD")
+PG_SEARCH_PATH = ENV.get("PG_SEARCH_PATH", "enterprise,kamonitor")
 
 LLM_API_BASE = ENV.get("LLM_API_BASE")
 LLM_MODEL = ENV.get("LLM_MODEL")

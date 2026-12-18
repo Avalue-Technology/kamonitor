@@ -5,7 +5,7 @@ import { useI18n } from 'vue-i18n'
 import { getEli5QaCustomer, getCustomerNarrative, regenerateCustomerNarrative } from '../api/endpoints'
 import { useAsyncWatch } from '../composables/useAsync'
 import { useSummaryLang } from '../composables/useSummaryLang'
-import { formatPeriod } from '../utils/format'
+import { formatPeriod, formatInt } from '../utils/format'
 import EmptyState from './EmptyState.vue'
 import Eli5AiCard from './Eli5AiCard.vue'
 import Eli5QaKpiTile from './Eli5QaKpiTile.vue'
@@ -47,7 +47,7 @@ const TINTS = ['var(--e-t1)', 'var(--e-t2)', 'var(--e-t3)', 'var(--e-t4)', 'var(
 const TREND_N = 6
 
 function fmtN(n) {
-  return n === null || n === undefined ? '—' : n.toLocaleString('en-US')
+  return formatInt(n)
 }
 
 const kpiTiles = computed(() => {

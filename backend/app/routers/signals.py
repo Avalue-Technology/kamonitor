@@ -1,5 +1,6 @@
 from fastapi import APIRouter, HTTPException, Query
 
+import hashlib
 from .. import db
 from ..services import metrics
 from ..services import signals as signals_service
@@ -20,13 +21,14 @@ def recompute():
     ]}
 
 _HEADLINE_EN_SQL = (
-    "SELECT text FROM kam_headline_i18n WHERE lang='en' AND zh_hash = SHA2(%s, 256)"
+    "SELECT text FROM headline_i18n WHERE lang='en' AND zh_hash = %s"
 )
 
 def _apply_lang(row, lang):
-    if not (lang and lang.lower().startswith("en")):
+    if not (lang and lang.lower().startswith(("en", "de"))):
         return
-    hit = db.query_one(_HEADLINE_EN_SQL, (row["headline"],))
+    zh_hash = hashlib.sha256(row["headline"].encode("utf-8")).hexdigest()
+    hit = db.query_one(_HEADLINE_EN_SQL, (zh_hash,))
     if hit and hit["text"]:
         row["headline"] = hit["text"]
 
@@ -35,8 +37,8 @@ def list_signals(limit: int = Query(3, ge=1, le=50), lang: str = Query("zh-TW"))
     rows = db.query(
         "SELECT s.signal_id, s.erp_customer_id, v.display_name, s.signal_type, s.severity, "
         "s.headline, "
-        "s.computed_at, CAST(s.evidence->>'$.impact_score' AS DECIMAL(6,2)) AS impact_score "
-        "FROM kam_cross_signal s LEFT JOIN kam_vip_customer v ON s.erp_customer_id = v.erp_customer_id "
+        "s.computed_at, (s.evidence->>'impact_score')::numeric(6,2) AS impact_score "
+        "FROM cross_signal s LEFT JOIN vip_customer v ON s.erp_customer_id = v.erp_customer_id "
         "ORDER BY s.severity DESC, impact_score DESC, s.signal_id ASC",
     )
     top = []
@@ -55,7 +57,7 @@ def list_signals(limit: int = Query(3, ge=1, le=50), lang: str = Query("zh-TW"))
 
 @router.get("/{signal_id}")
 def get_signal(signal_id: int, lang: str = Query("zh-TW")):
-    row = db.query_one("SELECT * FROM kam_cross_signal WHERE signal_id = %s", (signal_id,))
+    row = db.query_one("SELECT * FROM cross_signal WHERE signal_id = %s", (signal_id,))
     if not row:
         raise HTTPException(404, "signal not found")
     _apply_lang(row, lang)

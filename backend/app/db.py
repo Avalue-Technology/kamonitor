@@ -1,35 +1,42 @@
+import contextlib
 import queue
 import threading
-import contextlib
 
-import pymysql
-import pymysql.cursors
+import psycopg
+from psycopg.adapt import Loader
+from psycopg.rows import dict_row
 
 from . import config
 
 _POOL_SIZE = 8
-_pool: "queue.Queue[pymysql.connections.Connection]" = queue.Queue(maxsize=_POOL_SIZE)
+_pool: "queue.Queue[psycopg.Connection]" = queue.Queue(maxsize=_POOL_SIZE)
 _lock = threading.Lock()
 _created = 0
 
+class _JsonAsText(Loader):
+    def load(self, data):
+        return bytes(data).decode("utf-8")
+
 def _new_connection():
-    return pymysql.connect(
-        host=config.MYSQL_HOST,
-        user=config.MYSQL_USERNAME,
-        password=config.MYSQL_PASSWORD,
-        database=config.MYSQL_DATABASE,
-        charset="utf8mb4",
-        cursorclass=pymysql.cursors.DictCursor,
+    conn = psycopg.connect(
+        host=config.PG_HOST,
+        port=config.PG_PORT,
+        user=config.PG_USERNAME,
+        password=config.PG_PASSWORD,
+        dbname=config.PG_DATABASE,
+        options="-c search_path=%s" % config.PG_SEARCH_PATH,
+        row_factory=dict_row,
         autocommit=True,
     )
+    for t in ("json", "jsonb"):
+        conn.adapters.register_loader(t, _JsonAsText)
+    return conn
 
 def _acquire():
     global _created
     try:
         conn = _pool.get_nowait()
-        try:
-            conn.ping(reconnect=True)
-        except Exception:
+        if conn.closed or conn.broken:
             conn = _new_connection()
         return conn
     except queue.Empty:
@@ -67,7 +74,7 @@ def execute(sql, params=None):
     with get_connection() as conn:
         with conn.cursor() as cur:
             cur.execute(sql, params or ())
-            return cur.lastrowid
+            return cur.rowcount
 
 def executemany(sql, seq_of_params):
     with get_connection() as conn:

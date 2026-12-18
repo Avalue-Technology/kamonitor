@@ -89,14 +89,14 @@ const blocks = computed(() => {
   return [markCitedValues(text, cited, factJson?.literal_terms || [])]
 })
 
-const AI_TRANSLATION_NOTE = { ja: 'AI翻訳・参考情報です', ko: 'AI 번역, 참고용입니다' }
-const SUMMARY_LANG_NATIVE_LABEL = { ja: '日本語', ko: '한국어' }
+const AI_TRANSLATION_NOTE = { ja: 'AI翻訳・参考情報です', ko: 'AI 번역, 참고용입니다', de: 'KI-Übersetzung, nur zur Orientierung' }
+const SUMMARY_LANG_NATIVE_LABEL = { ja: '日本語', ko: '한국어', de: 'Deutsch' }
 const note = computed(() => {
   const n = narrative.value
   if (!n) return ''
   const requested = summaryLang.value
   const actual = n.lang
-  if (actual && ['ja', 'ko'].includes(requested) && actual !== requested) {
+  if (actual && ['ja', 'ko', 'de'].includes(requested) && actual !== requested) {
     return t('eli5.aiCard.summaryLangFallbackNote', {
       requested: SUMMARY_LANG_NATIVE_LABEL[requested],
       actual: t(actual === 'en' ? 'eli5.aiCard.langNameEn' : 'eli5.aiCard.langNameZhTW'),

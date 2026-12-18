@@ -4,7 +4,7 @@ import { useI18n } from 'vue-i18n'
 import echarts from '../echarts-setup'
 import EChart from './EChart.vue'
 import { cssVar } from '../utils/cssVar'
-import { formatUSDCompact, formatPct } from '../utils/format'
+import { formatUSDCompact, formatPct, formatPp, formatAxisPct, formatAxisPp } from '../utils/format'
 
 const props = defineProps({
   points: { type: Array, default: () => [] },
@@ -85,8 +85,7 @@ const axisBounds = computed(() => {
 
 function fmtPp(v) {
   if (v === null || v === undefined) return '—'
-  const sign = v > 0 ? '+' : ''
-  return `${sign}${v.toFixed(1)}pp`
+  return formatPp(v, 1)
 }
 
 const chartOption = computed(() => {
@@ -152,7 +151,7 @@ const chartOption = computed(() => {
       min: 0,
       max: xMax,
       interval: X_AXIS_TICK_INTERVAL,
-      axisLabel: { color: axisLabelColor, fontSize: 10, formatter: (v) => `${v}%` },
+      axisLabel: { color: axisLabelColor, fontSize: 10, formatter: (v) => formatAxisPct(v) },
       axisLine: { lineStyle: { color: axisLineColor } },
       splitLine: { lineStyle: { color: splitLineColor } },
     },
@@ -164,7 +163,7 @@ const chartOption = computed(() => {
       nameTextStyle: { color: cssVar('--text-muted'), fontSize: 12 },
       min: yMin,
       max: yMax,
-      axisLabel: { color: axisLabelColor, fontSize: 10, formatter: (v) => `${v}pp` },
+      axisLabel: { color: axisLabelColor, fontSize: 10, formatter: (v) => formatAxisPp(v) },
       axisLine: { lineStyle: { color: axisLineColor } },
       splitLine: { lineStyle: { color: splitLineColor } },
     },

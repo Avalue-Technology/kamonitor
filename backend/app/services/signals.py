@@ -377,8 +377,8 @@ PRICE_ONLY_WINS_TRIGGER_PCT = 50.0
 def check_price_only_wins(customer, portfolio_total):
     account_id = customer["account_id"]
     rows = db.query(
-        "SELECT OpportunityID, ResultReasonCodeText AS reason FROM Opportunity "
-        "WHERE AccountID = %s AND LifeCycleStatusCodeText = 'Won' AND ExpectedProcessingStartDate >= %s",
+        "SELECT opportunity_id, result_reason_code_text AS reason FROM opportunity "
+        "WHERE account_id = %s AND life_cycle_status_code_text = 'Won' AND expected_processing_start_date >= %s",
         (account_id, metrics.TWO_YEARS_AGO),
     )
     rows = [r for r in rows if not metrics._is_excluded_reason(r["reason"])]
@@ -404,7 +404,7 @@ def check_price_only_wins(customer, portfolio_total):
         "won_total": n,
         "price_only_wins": len(price_wins),
         "price_only_wins_pct": round(pct, 1),
-        "opportunity_ids": [r["OpportunityID"] for r in price_wins],
+        "opportunity_ids": [r["opportunity_id"] for r in price_wins],
         "impact_score": impact_score,
         "impact": {
             "formula": "clamp(ttm_revenue_usd/portfolio_ttm_revenue_usd*100,0,100) * clamp(price_only_wins_pct/50,0.5,3.0)",
@@ -422,8 +422,8 @@ SPEC_GATE_LOSSES_TRIGGER_PCT = 50.0
 def check_spec_gate_losses(customer, portfolio_total):
     account_id = customer["account_id"]
     rows = db.query(
-        "SELECT OpportunityID, ResultReasonCodeText AS reason FROM Opportunity "
-        "WHERE AccountID = %s AND LifeCycleStatusCodeText IN ('Lost','Stopped') AND ExpectedProcessingStartDate >= %s",
+        "SELECT opportunity_id, result_reason_code_text AS reason FROM opportunity "
+        "WHERE account_id = %s AND life_cycle_status_code_text IN ('Lost','Stopped') AND expected_processing_start_date >= %s",
         (account_id, metrics.TWO_YEARS_AGO),
     )
     rows = [r for r in rows if not metrics._is_excluded_reason(r["reason"])]
@@ -454,7 +454,7 @@ def check_spec_gate_losses(customer, portfolio_total):
         "unknown_reason_loss_count": unknown_reason_count,
         "spec_gate_losses": len(spec_losses),
         "spec_gate_losses_pct": round(pct, 1),
-        "opportunity_ids": [r["OpportunityID"] for r in spec_losses],
+        "opportunity_ids": [r["opportunity_id"] for r in spec_losses],
         "impact_score": impact_score,
         "impact": {
             "formula": "clamp(ttm_revenue_usd/portfolio_ttm_revenue_usd*100,0,100) * clamp(spec_gate_losses_pct/50,0.5,3.0)",
@@ -607,10 +607,10 @@ def recompute_and_store():
     now = datetime.datetime.now()
     with db.get_connection() as conn:
         with conn.cursor() as cur:
-            cur.execute("DELETE FROM kam_cross_signal")
+            cur.execute("DELETE FROM cross_signal")
             for s in signals:
                 cur.execute(
-                    "INSERT INTO kam_cross_signal (erp_customer_id, signal_type, severity, headline, evidence, computed_at) "
+                    "INSERT INTO cross_signal (erp_customer_id, signal_type, severity, headline, evidence, computed_at) "
                     "VALUES (%s, %s, %s, %s, %s, %s)",
                     (
                         s["evidence"]["erp_customer_id"],

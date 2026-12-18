@@ -44,7 +44,7 @@ def build_model_matrix():
     vips = metrics.vip_customers()
     odm_set = {
         (r["erp_customer_id"], r["model"])
-        for r in db.query("SELECT erp_customer_id, model FROM kam_odm_model")
+        for r in db.query("SELECT erp_customer_id, model FROM odm_model")
     }
 
     rows = []

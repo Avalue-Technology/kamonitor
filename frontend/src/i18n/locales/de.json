@@ -1,0 +1,574 @@
+{
+  "common": {
+    "noData": "Keine Daten",
+    "aiDisabled": "KI-Funktion nicht verbunden",
+    "aiDisabledHint": "KI-Zusammenfassungen sind in dieser Version deaktiviert – bitte ELI5-Version verwenden",
+    "dataCutoff": "Stand {date}",
+    "countUnit": "Stück",
+    "severityLabel": "Schweregrad {severity}",
+    "severityLabelWithMax": "Schweregrad {severity}/{max}",
+    "riskNormal": "Normal",
+    "riskAttention": "Beobachten",
+    "riskCritical": "Kritisch",
+    "riskUnknown": "Keine Daten"
+  },
+  "nav": {
+    "language": {
+      "zhLabel": "繁中",
+      "zhCnLabel": "简中",
+      "enLabel": "EN",
+      "deLabel": "DE",
+      "ariaLabel": "Sprache wechseln"
+    },
+    "overview": "Übersicht",
+    "about": "Über",
+    "mainNavAriaLabel": "Hauptnavigation",
+    "searchPlaceholder": "VIP-Kundenname / ID / Land suchen…"
+  },
+  "regenerateButton": {
+    "labelDefault": "Neu generieren",
+    "labelNotWired": "Neu generieren (noch nicht verfügbar)",
+    "labelRunning": "Wird generiert… {elapsed} s",
+    "labelDone": "Neu generiert ({elapsed} s)",
+    "labelError": "Generierung fehlgeschlagen, erneut versuchen",
+    "titleNotWired": "Diese Funktion ist noch nicht verfügbar – der Button wird automatisch aktiviert, sobald sie bereitsteht.",
+    "titleDefault": "Diesen Text neu generieren"
+  },
+  "factCitationList": {
+    "summaryWithCited": "Diese Zusammenfassung basiert auf {total} Fakten, von denen {cited} zitiert wurden",
+    "summaryTotalOnly": "Diese Zusammenfassung basiert auf {total} Fakten",
+    "collapsedToggle": "Basierend auf {total} Fakten",
+    "citedSectionTitle": "Zitiert",
+    "uncitedSummary": "Nicht zitiert ({count}; in diesem Abschnitt nicht erwähnt, aber Teil der Grundlage)",
+    "disclaimerZeroFacts": "Für diesen Abschnitt sind keine Fakten erfasst (üblich bei Kontrollkonten ohne Signal) — dies ist kein Datenverlust.",
+    "disclaimerAuthoritative": "Domänenzuordnung und Zitationsstatus werden vom System erfasst, nicht bei der Seitendarstellung abgeleitet.",
+    "disclaimerNoCitationData": "Das System hat für diesen Abschnitt keine Zitationsliste bereitgestellt, daher können die tatsächlich zitierten Fakten nicht angezeigt werden — besser unmarkiert lassen als raten.",
+    "emptyMessage": "Für diesen Abschnitt sind keine stützenden Fakten erfasst."
+  },
+  "aiFacts": {
+    "domain": {
+      "sales": "Vertrieb",
+      "quality": "Qualität",
+      "opportunity": "Opportunity",
+      "service": "After-Sales",
+      "odm": "ODM",
+      "signal": "Signal",
+      "portfolio": "Portfolio",
+      "other": "Sonstiges"
+    },
+    "domainUnclassified": "Nicht klassifiziert ({domain})",
+    "domainUnclassifiedNone": "keine"
+  },
+  "assistantFace": {
+    "phaseIdle": "KI-Assistent, bereit",
+    "phaseReasoning": "KI-Assistent denkt nach",
+    "phaseTooling": "KI-Assistent ruft Daten ab",
+    "phaseSpeaking": "KI-Assistent antwortet",
+    "phaseError": "KI-Assistent: Fehler aufgetreten",
+    "phaseSleepy": "KI-Assistent bereit, geht in den Ruhezustand",
+    "phaseAsleep": "KI-Assistent im Ruhezustand",
+    "labelWithContext": "{phase}, Kontextnutzung {percent} %"
+  },
+  "generationStamp": {
+    "aiTag": "KI-generiert",
+    "localGenerated": "Lokal generiert",
+    "elapsed": "Dauer: {value}",
+    "factCount": "Basierend auf {count} Fakten",
+    "collapse": "Ausblenden",
+    "expand": "Anzeigen",
+    "todayTime": "Heute {time}"
+  },
+  "riskDot": {
+    "titleWithDetail": "{label} — {detail}"
+  },
+  "period": {
+    "ttmWithRange": "Letzte 12 Monate ({range})",
+    "ttmDefault": "Letzte 12 Monate"
+  },
+  "api": {
+    "networkError": "Netzwerkfehler: {path}",
+    "responseError": "{path} antwortete mit {status}"
+  },
+  "eli5": {
+    "overview": {
+      "loading": "Wird geladen…",
+      "notFoundMessage": "Übersichtsdaten sind noch nicht verfügbar",
+      "notFoundHint": "Backend-Endpunkt /eli5/qa/overview ist noch nicht eingerichtet — bitte später erneut prüfen.",
+      "errorMessage": "Laden fehlgeschlagen",
+      "redCount": "{count} Konto im Minus | {count} Konten im Minus",
+      "byCustomerEyebrow": "Nach Konto",
+      "qaCardsTitle": "Qualitätskarten",
+      "qaCardsNote": "Pfeile vergleichen mit dem Vorzeitraum; Karte anklicken, um das Konto zu öffnen",
+      "growthEyebrow": "Umsatzgröße × Wachstumsrate",
+      "growthTitle": "Wachstumsmatrix",
+      "growthCompanyYoy": "Unternehmensweites Wachstum {pct} %",
+      "tabsLabel": "Qualitätsdiagramm-Ansichten",
+      "tabQuadrant": "Quadrant",
+      "tabMatrix": "Modellmatrix",
+      "tabRanking": "Risikoranking",
+      "modelMatrix": {
+        "thCustomer": "Kunde",
+        "noShared": "Kein Modell wird in diesem Zeitraum von zwei oder mehr Kunden gemeinsam genutzt",
+        "legendZero": "0 Stück",
+        "legendGreen": "Grün",
+        "legendYellow": "Gelb",
+        "legendRed": "Rot",
+        "legendFew": "Zu wenige Stück",
+        "legendNone": "Nicht gekauft",
+        "note": "Spalten sind gemeinsame Modelle, Zellen zeigen die RMA-Quote; Zelle anklicken, um den Kunden zu öffnen",
+        "tipShip": "Geliefert {qty}",
+        "tipRma": "RMA {pct} ({count} Fälle)",
+        "tipFew": "Lieferungen unter {min}; die RMA-Quote ist nur indikativ",
+        "tipNoRma": "Keine RMA-Daten"
+      },
+      "riskRanking": {
+        "filterLabel": "Kunde",
+        "filterAll": "Alle ({n})",
+        "legendNote": "Achse fixiert bei {axis}, Obergrenze {cap} pro Kennzahl",
+        "groupPost": "Nach Lieferung",
+        "groupFactory": "Im Werk",
+        "empty": "Keine Kennzahl überschreitet in diesem Zeitraum den Schwellenwert",
+        "emptyCustomer": "Keine Kennzahl überschreitet für diesen Kunden in diesem Zeitraum den Schwellenwert",
+        "fewTitle": "Zu wenige Stück, nur indikativ",
+        "fewNote": "Enthält Kennzahlen mit zu kleiner Stichprobe; Scores sind nur indikativ",
+        "showAll": "Alle {n} anzeigen",
+        "showTop": "Nur Top {n} anzeigen",
+        "odm": "ODM",
+        "tipSeg": "{key} {score}"
+      },
+      "qualityHead": {
+        "quadrant": {
+          "eyebrow": "RMA × DOA",
+          "title": "Verteilung des Qualitätsrisikos"
+        },
+        "matrix": {
+          "eyebrow": "Gemeinsame Modelle × Kunden",
+          "title": "Modellmatrix",
+          "note": "Zellen zeigen die RMA-Quote"
+        },
+        "ranking": {
+          "eyebrow": "Ausmaß der Schwellenwertüberschreitung",
+          "title": "Risikoranking"
+        }
+      }
+    },
+    "chartReading": {
+      "label": "KI-Einschätzung"
+    },
+    "hero": {
+      "title": "Übersicht VIP-Konten",
+      "pill": "DEMO DATA",
+      "meta": "Zeitraum {period} · jeweils letzte Periode pro Konto · {count} VIP-Konten",
+      "aiEyebrow": "KI-Highlights",
+      "loading": "Wird geladen…",
+      "errorMessage": "Laden fehlgeschlagen",
+      "emptyMessage": "KI-Zusammenfassung noch nicht generiert",
+      "emptyHint": "Hier werden die Beobachtungspunkte dieser Periode in wenigen Sätzen zusammengefasst",
+      "customerEmptyMessage": "Für dieses Konto liegt noch keine KI-Zusammenfassung vor",
+      "regenErrorDefault": "Generierung fehlgeschlagen — bitte erneut versuchen",
+      "langMenuLabel": "Sprache der Zusammenfassung",
+      "prevSlide": "Zurück",
+      "nextSlide": "Weiter",
+      "qualityLabel": "Qualität",
+      "salesLabel": "Vertrieb"
+    },
+    "aiCard": {
+      "ariaLabel": "KI-Zusammenfassung",
+      "eyebrowDefault": "KI-Highlights",
+      "loading": "Wird geladen…",
+      "errorMessage": "Laden fehlgeschlagen",
+      "emptyMessageDefault": "KI-Zusammenfassung noch nicht generiert",
+      "emptyHintDefault": "Hier werden die Kernpunkte dieser Seite in wenigen Sätzen zusammengefasst",
+      "regenErrorDefault": "Generierung fehlgeschlagen — bitte erneut versuchen",
+      "langMenuLabel": "Sprache der Zusammenfassung",
+      "langNameEn": "Englisch",
+      "langNameZhTW": "Chinesisch",
+      "summaryLangFallbackNote": "Version {requested} noch nicht bereit — Version {actual} wird angezeigt"
+    },
+    "clueDialog": {
+      "closeLabel": "Schließen",
+      "dialogLabel": "KI fragen",
+      "placeholder": "Frage auswählen",
+      "answerEyebrow": "KI-Antwort",
+      "loading": "Wird geladen…",
+      "notFoundMessage": "Noch nicht generiert",
+      "notFoundHint": "Button unten klicken, um eine Antwort zu dieser Frage zu generieren",
+      "errorMessage": "Laden fehlgeschlagen",
+      "regenErrorDefault": "Generierung fehlgeschlagen – bitte erneut versuchen"
+    },
+    "gapCard": {
+      "evidenceLink": "Aufträge anzeigen →",
+      "stepQuestion": {
+        "pipeline_vs_orders": "Kommt etwas herein?",
+        "won_vs_lost": "Wie viel wird gewonnen?",
+        "orders_vs_revenue": "Wie sehen die Aufträge aus?",
+        "orders_vs_shipments": "Kann geliefert werden?",
+        "orders_vs_ontime": "Wird pünktlich geliefert?"
+      },
+      "clueButtonTitle": "Was bedeutet das für diesen Kunden?",
+      "clueButtonAriaLabel": "KI zu dieser Karte fragen",
+      "actionLabel": "Empfohlene Prüfung",
+      "aiNoteLabel": "KI-Hinweis",
+      "aiNoteEmpty": "Noch nicht generiert",
+      "emptyData": "Zu wenige Daten",
+      "axisOntime": "Liefertreue →",
+      "axisOrders": "Aufträge",
+      "bridge": {
+        "base": "Vorjahr",
+        "orders": "Auftragsanzahl",
+        "aov": "Ø Auftragswert",
+        "revenue": "Umsatz dieses Jahr"
+      }
+    },
+    "qaTab": {
+      "loading": "Wird geladen…",
+      "notFoundMessage": "Daten der Qualitätsansicht sind noch nicht verfügbar",
+      "notFoundHint": "Backend-Endpunkt /eli5/qa/customers/{id} ist noch nicht eingerichtet – bitte später erneut prüfen.",
+      "errorMessage": "Laden fehlgeschlagen",
+      "periodNote": "Zeitraum {period} · Kennzahlen: letzte 12 Monate, Trend: letzte 6 Monate",
+      "kpiEyebrow": "Qualitätskennzahlen",
+      "kpiTitle": "Fünf Kennzahlen im Zielvergleich",
+      "kpiNote": "Rote gestrichelte Linie = Zielwert; Punktfarbe = Status des Monats",
+      "top3Eyebrow": "Priorisierte Ansicht",
+      "top3Title": "Top 3 Modelle mit höchstem Risiko",
+      "top3Note": "2 Punkte für Rot, 1 für Gelb, Summe über alle fünf Kennzahlen",
+      "top3Empty": "Keine Modelle in diesem Zeitraum markiert",
+      "shipmentQty": "{count} Stück geliefert",
+      "scoreLabel": "Risikoscore",
+      "detailEyebrow": "Details",
+      "detailTitle": "Alle Modelle",
+      "detailNote": "{count} Modelle · {qty} Stück geliefert",
+      "colModel": "Modell",
+      "colShipmentQty": "Liefermenge",
+      "colDoa": "DOA",
+      "colRma": "RMA",
+      "colCfqr": "CFQR",
+      "colFpy": "FPY",
+      "colRepairRate": "Reparaturquote",
+      "emptyModelsRow": "Keine Modelldaten in diesem Zeitraum"
+    },
+    "salesTab": {
+      "loading": "Wird geladen…",
+      "notFoundMessage": "ELI5-Daten sind noch nicht verfügbar",
+      "notFoundHint": "Backend-Endpunkt /customers/{id}/eli5 ist noch nicht eingerichtet – bitte später erneut prüfen.",
+      "errorMessage": "Laden fehlgeschlagen",
+      "metaLine": "{type} · ODM {pct} % vom Umsatz · letzte 12 Monate {start} – {end}",
+      "scorecardEyebrow": "Jahres-Scorecard",
+      "scorecardNote": "Ziele wurden zu Jahresbeginn festgelegt; hier werden nur Ergebnisse, keine Ursachen berichtet",
+      "scorecardEvidenceLink": "Aufträge anzeigen →",
+      "chainsEyebrow": "Sichtbare Hinweise",
+      "chainsTitle": "Fünf Hinweise, in kausaler Reihenfolge",
+      "chainsNote": ""
+    },
+    "customerPage": {
+      "tabQuality": "Qualität",
+      "tabSales": "Vertrieb",
+      "noteToggle": "Hintergrund"
+    },
+    "qaBubble": {
+      "empty": "Nicht genügend Daten für die Darstellung als Blasendiagramm",
+      "legendRisk": "Gefährdet",
+      "legendAttention": "Beobachten",
+      "legendNormal": "Normal",
+      "legendNote": "RMA/DOA: letzte 12 Monate (rollierend) · Status entspricht dem schlechteren Wert von RMA und DOA · Blasengröße = Liefermenge · Cursor über eine Blase bewegen, um den Kundennamen anzuzeigen",
+      "axisRma": "RMA-Quote (%)",
+      "axisDoa": "DOA-Quote (%)",
+      "tooltipShipment": "Liefermenge",
+      "tooltipUnit": "Stück"
+    },
+    "kpiTile": {
+      "risk": {
+        "R": "Über Zielwert",
+        "Y": "Beobachten",
+        "G": "Im Zielbereich"
+      },
+      "flatDelta": "Unverändert",
+      "unitPiece": "Stück",
+      "target": "Zielwert",
+      "deltaSub": "ggü. Vormonat"
+    },
+    "evidence": {
+      "back": "← Zurück zu Vertrieb von {name}",
+      "loading": "Wird geladen…",
+      "notFound": "Keine Daten für diese Karte.",
+      "errorMessage": "Fehler beim Laden: {message}",
+      "noRows": "Keine Daten.",
+      "showAll": "Alle anzeigen ({count})",
+      "collapse": "Einklappen",
+      "titles": {
+        "scorecard": "Scorecard: Quelldaten",
+        "orders_vs_revenue": "Bestellungen und Umsatz: Quelldaten",
+        "orders_vs_shipments": "Bestellungen und Lieferungen: Quelldaten",
+        "pipeline_vs_orders": "Pipeline und Bestellungen: Quelldaten",
+        "won_vs_lost": "Gewonnene und verlorene Deals: Quelldaten",
+        "orders_vs_ontime": "Liefertreue: Quelldaten"
+      },
+      "notes": {
+        "scorecard": "Umsatz = Summe der diesjährigen Bestellbeträge (USD). Bruttomarge = 1 − (Positionskosten ÷ Positionspreis), nur Positionen mit erfassten Kosten. Zielwerte stammen aus dem Jahresplan.",
+        "orders_vs_revenue": "Bestellungen und Umsatz werden anhand des Bestelldatums nach Jahr aufgeteilt; Umsatz ist die Summe der Bestellbeträge (USD).",
+        "orders_vs_shipments": "Bestellungen werden anhand des Bestelldatums und Lieferungen anhand des Lieferdatums nach Jahr aufgeteilt; jeweils als Anzahl.",
+        "pipeline_vs_orders": "Oben: Offene Opportunities, deren Abschluss in den nächsten 6 Monaten erwartet wird. Unten: Bestellungen der letzten 6 Monate. Beide Werte sind USD-Gesamtbeträge.",
+        "won_vs_lost": "Opportunities mit Status „Gewonnen“ oder „Verloren“ und erwartetem Abschlussdatum im Zeitraum; Beträge sind erwartete Beträge (USD).",
+        "orders_vs_ontime": "Pünktlich = Erste Lieferung nicht später als das gewünschte Datum (bei Mehrfachbestellungen das früheste gewünschte Datum). Nicht ausgelieferte Bestellungen zählen zu den Bestellungen, nicht zur Liefertreue."
+      },
+      "sections": {
+        "orders": "Bestellungen",
+        "shipments": "Lieferungen",
+        "revenue": "Umsatz dieses Jahres (Bestellungen)",
+        "margin": "Bruttomarge (Bestellpositionen)",
+        "pipeline": "Offene Opportunities (Abschluss {start} – {end})",
+        "recentOrders": "Bestellungen der letzten 6 Monate ({start} – {end})",
+        "opportunities": "Abgeschlossene Opportunities ({start} – {end})",
+        "ontime": "Bestellungen"
+      },
+      "tiles": {
+        "orderCount": "{year} Bestellungen",
+        "revenue": "{year} Umsatz",
+        "shipmentCount": "{year} Lieferungen",
+        "revenueTarget": "Umsatzziel",
+        "achievement": "Erreichungsgrad",
+        "itemAmount": "Positionsbetrag",
+        "itemCost": "Positions kosten",
+        "margin": "Bruttomarge",
+        "marginTarget": "Marge-Ziel",
+        "pipelineAmount": "Pipeline-Gesamt",
+        "recentOrdersAmount": "Bestellungs-Gesamt",
+        "wonAmount": "Gewonnener Betrag",
+        "lostAmount": "Verlorener Betrag",
+        "lostShare": "Anteil verlorener Aufträge",
+        "shippedCount": "{year} geliefert",
+        "ontimeCount": "{year} pünktlich",
+        "ontimeRate": "{year} Liefertreue"
+      },
+      "cols": {
+        "colOrderNo": "Bestellnr.",
+        "colOrderDate": "Bestelldatum",
+        "colAmount": "Betrag (USD)",
+        "colDeliveryNo": "Lieferschein-Nr.",
+        "colShipDate": "Lieferdatum",
+        "colModel": "Modell",
+        "colQty": "Menge",
+        "colCost": "Kosten (USD)",
+        "colOpportunityId": "Opportunity",
+        "colSubject": "Betreff",
+        "colPhase": "Phase",
+        "colCloseDate": "Geplanter Abschluss",
+        "colReason": "Grund",
+        "colRequestDate": "Gewünscht",
+        "colFirstShip": "Erstlieferung",
+        "colResult": "Ergebnis"
+      },
+      "groups": {
+        "year": "{year}",
+        "won": "Gewonnen",
+        "lost": "Verloren"
+      },
+      "status": {
+        "ontime": "Pünktlich",
+        "late": "{days} Tage verspätet",
+        "unshipped": "Nicht geliefert"
+      }
+    },
+    "modelQa": {
+      "back": "← Zurück zu {name} Qualität",
+      "missingReport": "Fehlender Report-Parameter in der URL – Seite über eine Modellzeile im Qualität-Tab öffnen.",
+      "loading": "Wird geladen…",
+      "notFound": "Keine Detaildaten für dieses Modell in diesem Zeitraum.",
+      "errorMessage": "Fehler beim Laden: {message}",
+      "period": "Zeitraum {period}",
+      "shipmentQty": "Liefermenge",
+      "count": "Anzahl",
+      "rate": "Quote",
+      "doa": "DOA",
+      "rma": "RMA",
+      "cfqr": "CFQR",
+      "fpy": "FPY",
+      "repair": "Reparatur",
+      "fpyInput": "Eingabe",
+      "noDataThisPeriod": "Keine Daten in diesem Zeitraum",
+      "materialSectionTitle": "Lieferungen nach Material",
+      "colMaterial": "Material",
+      "topRmaTitle": "Häufigste RMA-Gründe",
+      "colReason": "Grund",
+      "colCount": "Anzahl",
+      "topRepairDefectTitle": "Häufigste Reparaturfehler",
+      "colDefectDesc": "Fehlerbeschreibung",
+      "topRepairMaterialTitle": "Häufigste Reparaturmaterialien",
+      "rmaDetailTitle": "RMA-Details",
+      "colRmaNo": "RMA-Nr.",
+      "colProductId": "Produkt-ID",
+      "colReceiveDate": "Eingangsdatum",
+      "colProblemDesc": "Problembeschreibung",
+      "colFailDesc": "Fehlerbeschreibung",
+      "colTroubleCode": "Fehlercode",
+      "colReasonCode": "Ursachencode",
+      "colAnalysis": "Analyse",
+      "colDoaShort": "DOA",
+      "colWarranty": "In Garantie",
+      "yes": "Ja",
+      "no": "Nein",
+      "cfqrDetailTitle": "CFQR-Details",
+      "colCarNo": "CAR-Nr.",
+      "colIssueDate": "Erstellungsdatum",
+      "colDefectQty": "Fehlmenge",
+      "colStatus": "Status",
+      "fpyDetailTitle": "FPY-Details",
+      "colWorkOrder": "Auftragsnummer",
+      "colT1Input": "T1-Einsatz",
+      "colT1Yield": "T1-Ausbeute",
+      "colT2Input": "T2-Einsatz",
+      "colT2Yield": "T2-Ausbeute",
+      "colT3Input": "T3-Einsatz",
+      "colT3Yield": "T3-Ausbeute",
+      "colFpyShort": "FPY",
+      "repairDetailTitle": "Reparaturdetails",
+      "colWip": "Auftrag",
+      "colRepairDate": "Reparaturdatum",
+      "colStation": "Station",
+      "colRepairType": "Reparaturtyp",
+      "colNgType": "Fehlerkategorie",
+      "colRepairDesc": "Reparaturbeschreibung",
+      "collapse": "Einklappen",
+      "showAll": "Alle anzeigen ({count})"
+    },
+    "about": {
+      "title": "Funktionsumfang dieser Version",
+      "subtitle": "Für Erstnutzer: Bedeutung der einzelnen Karten und deren Zusammenhänge.",
+      "s1": {
+        "heading": "Einheitliches Muster",
+        "p1": "Diese Version reduziert das Verständnis eines Kunden auf ein Muster: zwei divergierende Linien – der Vergleich zweier Kennzahlen zur Beobachtung der relativen Veränderungsgeschwindigkeit.",
+        "p2": "Einmal erlernt, gilt es für alle 12 Kunden und deren 5 Karten – ohne separate Regelwerke.",
+        "note": "Die Karte weist nur auf Abweichungen hin; die Interpretation obliegt dem kundennahen Team."
+      },
+      "s2": {
+        "heading": "Zwei Register",
+        "quality": {
+          "title": "Qualität",
+          "desc": "Fünf Kennzahlen (DOA, RMA, CFQR, FPY, Reparaturquote) im Vergleich zum Zielwert. Statusfarben und Schwellenwerte folgen den Regeln des Produktionssystems."
+        },
+        "sales": {
+          "title": "Vertrieb",
+          "desc": "Jahres-Scorecard und fünf Hinweise."
+        }
+      },
+      "s3": {
+        "heading": "Die fünf Hinweise bilden eine Kausalkette – die Reihenfolge ist fest",
+        "intro": "Diese fünf Karten folgen einer festen Reihenfolge, von der Quelle bis zum Ergebnis:",
+        "chain": {
+          "item0": {
+            "label": "Jahres-Scorecard",
+            "note": "Ist vs. Ziel – hier beginnen"
+          },
+          "item1": {
+            "label": "Kommt etwas Neues?",
+            "note": "Quelle"
+          },
+          "item2": {
+            "label": "Wie viel wird gewonnen?",
+            "note": ""
+          },
+          "item3": {
+            "label": "Wie sehen die Aufträge aus?",
+            "note": ""
+          },
+          "item4": {
+            "label": "Kann geliefert werden?",
+            "note": ""
+          },
+          "item5": {
+            "label": "Wird pünktlich geliefert?",
+            "note": "Ergebnis"
+          }
+        },
+        "quote": "Weniger Aufträge sind das Ergebnis; der Pipeline-Bestand ist die Quelle. Daher beginnen diese fünf Karten bei der Quelle, nicht beim Ergebnis."
+      },
+      "s4": {
+        "heading": "Kartentitel nennen nur das Gemessene",
+        "p1": "Titel behaupten niemals Kunden- oder Wettbewerberabsichten und behaupten nichts, was nicht tatsächlich gemessen wird. „Der Kunde sondiert“ oder „Ein Wettbewerber nimmt Marktanteile“ sind Vermutungen, keine datenbasierten Beweise – diese Schlussfolgerung bleibt dem Betrachter überlassen.",
+        "p2": "Die Zeile „So what?“ unter jeder Karte ist eine Frage, keine Behauptung (z. B. „Prüfen, ob die jährliche Preisverhandlung die Marge geschmälert hat“) – sie unterliegt nicht dieser Regel.",
+        "p3": "Alle drei Fälle, in denen die Scorecard das Ziel verfehlt, werden gleich formuliert: „Hauptlücke mit Vertrieb prüfen“. Es gibt zu viele mögliche Gründe für ein verfehltes Ziel (Lead Time, Kosten, Kapazität, FX...) – die Daten können nur belegen, ob das Ziel erreicht wurde, nicht warum."
+      },
+      "s5": {
+        "heading": "Die gleiche Abweichung bedeutet für verschiedene Kunden das Gegenteil",
+        "p1": "Kunden werden in zwei Typen unterteilt: ODM-Projekt-Konten und Standardprodukt-Konten (basierend auf dem ODM-Modell-Umsatzanteil der letzten 12 Monate, Schwellenwert 30%).",
+        "example": "Zum Beispiel „Lieferungen gleichen sich mit Aufträgen an“:",
+        "exampleOdm": "für einen ODM-Projekt-Kunden bedeutet dies, dass ein zuvor gewonnenes Projekt nun in Volumen geliefert wird (positive Nachricht)",
+        "exampleStd": "für einen Standardprodukt-Kunden bedeutet dies, dass alte Aufträge abgearbeitet werden, ohne dass neue Aufträge nachrücken (beobachtungswürdig)",
+        "p2": "Daher vor dem Lesen einer Karte prüfen, welcher Typ dieser Kunde ist – dies ist oben im Tab „Vertrieb“ gekennzeichnet."
+      },
+      "s6": {
+        "heading": "Hinweise können weiter befragt werden",
+        "p1": "Die Karte liefert eine Schlussfolgerung; die Q&A-Funktion ergänzt, was die Karte nicht aussagt.",
+        "p2": "Alle fünf Hinweise haben Q&A, jeweils zwei Fragen. Der Button erscheint auf Karten, die Q&A enthalten.",
+        "p3": "Antworten werden von einem lokalen Sprachmodell generiert, ausschließlich auf Basis der Fakten, die dieser Hinweis selbst berechnet hat – jeder Satz muss auf diese Faktenliste zurückverfolgbar sein. Nichts verlässt das lokale Netzwerk."
+      },
+      "s7": {
+        "heading": "Echte und simulierte Daten",
+        "p1": "Alle Kunden, Aufträge, Deals und Qualitätszahlen auf dem Bildschirm sind simulierte Daten – keines davon ist ein echter Kunde.",
+        "p2": "Die Definitionen der Qualitätskennzahlen und die Statusschwellenwerte entsprechen exakt dem Produktionssystem; für die Demo wurde nichts gelockert.",
+        "p3": "KI-Texte werden live vom lokalen Modell generiert. Durch Drücken von „Neu generieren“ wird der Vorgang erneut ausgeführt – die Formulierung ändert sich jedes Mal, die zugrunde liegenden Zahlen jedoch nicht.",
+        "p4": "KI-Zusammenfassungen können zwischen Chinesisch, Englisch, Japanisch und Koreanisch umgeschaltet werden. Japanisch und Koreanisch werden aus der chinesischen Version übersetzt, und die Karte ist mit „KI-übersetzt, nur zur Orientierung“ beschriftet."
+      },
+      "s8": {
+        "heading": "Startseite: Alle 12 VIP-Kunden auf einen Blick",
+        "p1": "Die Leiste „KI-Highlights“ oben ist ein Karussell: Die erste Folie ist eine übergreifende Übersicht, gefolgt von den Qualitäts- und Vertriebs-Highlights der 12 VIP-Kunden. Es wechselt alle 30 Sekunden und kann auch manuell blättern. „Neu generieren“ schreibt nur die erste, übergreifende Folie neu.",
+        "p2": "Die obere rechte Ecke des Diagramms unten wechselt zwischen zwei Ansichten:",
+        "quality": "Qualitätsrisiko-Verteilung – RMA auf der x-Achse, DOA auf der y-Achse, Blasen Größe ist das Lieferaufkommen. Je weiter oben rechts, desto höher das Qualitätsrisiko.",
+        "growth": "Wachstumsmatrix – die x-Achse ist der Umsatzanteil des Kunden am Gesamtumsatz; die y-Achse ist das Wachstum über oder unter dem Unternehmensdurchschnitt (Prozentpunkte); Blasen Größe ist der gewertete Pipeline-Wert für die nächsten 6 Monate. Ein Anteil von 5 % und 0 relatives Wachstum teilen das Diagramm in vier Quadranten: Ausbauen, Halten, Entwickeln und Überprüfen. Neue Kunden in dieser Periode haben keinen Vorjahresvergleich, daher werden sie nicht in die Quadranten aufgenommen und unter dem Diagramm vermerkt.",
+        "p3": "Im Tab „Qualität“ ein Modell auswählen, um dessen RMA, CFQR, FPY, Reparaturdetails und Ranking anzuzeigen."
+      },
+      "tour": {
+        "heading": "Führungsrouten: Eine nach verfügbarer Zeit wählen",
+        "intro": "Die drei folgenden Durchführungen reichen von knapp bis detailliert. Eine auswählen, basierend auf der verfügbaren Zeit des Publikums.",
+        "short": {
+          "title": "30 Sekunden: Der schnelle Überblick",
+          "body": "Dies ist ein Dashboard, das Vertriebsmanagern hilft, ihre Schlüsselkunden im Blick zu behalten. Die KI-Highlights oben wechseln alle 30 Sekunden zu einem neuen Kunden, mit ein oder zwei Sätzen zu dem, was in dieser Periode Aufmerksamkeit erfordert. Das Diagramm unten zeigt auf einen Blick, welche Kunden Qualitätsrisiken tragen, und das Umschalten auf die Wachstumsmatrix zeigt, welche mehr Investitionen verdienen. Die Daten auf dem Bildschirm sind simuliert; die Qualitätsschwellenwerte sind dieselben wie im Produktionssystem."
+        },
+        "mid": {
+          "title": "3 Minuten: Einen Kunden betrachten",
+          "step1": "Startseite (ca. 1 Minute): Das KI-Highlights-Karussell → die Qualitätsrisiko-Verteilung (je weiter oben rechts, desto höher das Risiko) → auf die Wachstumsmatrix umschalten und die Kunden oben rechts mit „★ Ausbauen“ betrachten.",
+          "step2": "Einen Kunden öffnen (ca. 1 Minute): z. B. 大和精機工業株式会社 (Quadrant: Ausbauen, Typ: ODM-Projekt). Der Tab „Qualität“ zeigt die Statusanzeigen für fünf Kennzahlen; der Tab „Vertrieb“ zeigt die jährliche Scorecard.",
+          "step3": "Zusammenfassung (ca. 30 Sekunden): Jeder Kunde wird auf dieselbe Weise gelesen, daher deckt das einmalige Lernen alle 12 ab. KI-Zusammenfassungen werden von einem lokalen Modell generiert, und keine Daten verlassen das Unternehmen."
+        },
+        "long": {
+          "title": "10 Minuten: Im Detail",
+          "intro": "Nach der 3-Minuten-Version die folgenden vier Punkte hinzufügen:",
+          "step1": "Die fünf Hinweise bilden eine Kausalkette: Pipeline → Gewonnen → Auftragsmix → Lieferungen → Pünktliche Lieferung. Weniger Aufträge ist das Ergebnis, daher beginnt die Analyse an der Quelle, der Pipeline.",
+          "step2": "Dasselbe Signal bedeutet für verschiedene Kunden das Gegenteil: „Lieferungen holen Aufträge ein“ ist gute Nachricht für einen ODM-Kunden, erfordert aber Aufmerksamkeit für einen Standardprodukt-Kunden. Der Kundentyp wird oben im Tab „Vertrieb“ angezeigt.",
+          "step3": "Live-Nachfragen: Den Q&A-Button auf einer Hinweis-Karte klicken. Antworten basieren nur auf den für diesen Hinweis berechneten Zahlen und erreichen nie das externe Internet.",
+          "step4": "Sprachen und Modelle: Die Zusammenfassung auf Japanisch oder Koreanisch umschalten; vom Tab „Qualität“ aus ein Modell öffnen, um dessen RMA-Details anzuzeigen."
+        },
+        "faq": {
+          "title": "FAQ",
+          "q1": "Kann die KI Dinge sagen, die keine Grundlage haben?",
+          "a1": "Kartentitel nennen nur messbare Fakten und spekulieren nicht über Kundenintentionen. „Empfohlene Nachprüfung“ ist eine Frage, keine Schlussfolgerung.",
+          "q2": "Sind die Daten echt?",
+          "a2": "Alles ist simuliert. Kennzahlendefinitionen und Statusschwellenwerte folgen dem Produktionssystem.",
+          "q3": "Warum ist das „Entwickeln“-Quadrant der Wachstumsmatrix leer?",
+          "a3": "In den simulierten Daten dieses Zeitraums hat kein Kunde einen kleinen Anteil mit schnellem Wachstum. Die Schwellenwerte wurden nicht angepasst, um das Layout zu füllen.",
+          "q4": "Liefert „Neu generieren“ jedes Mal ein anderes Ergebnis?",
+          "a4": "Die Formulierung kann abweichen; die zugrunde liegenden Zahlen ändern sich nicht."
+        }
+      }
+    },
+    "growthBubble": {
+      "empty": "Nicht genügend Daten zum Zeichnen der Wachstumsmatrix",
+      "quadrant": {
+        "grow": "Ausbauen",
+        "maintain": "Halten",
+        "nurture": "Entwickeln",
+        "review": "Überprüfen"
+      },
+      "legendNote": "Quer: Anteil am Unternehmensumsatz · Hoch: Wie viel schneller oder langsamer als das Unternehmen insgesamt (z. B. Unternehmen +10 %, dieser Account +25 % → eingezeichnet bei +15; über 0 bedeutet besser als das Unternehmen) · größerer Kreis = wahrscheinlichere Deals in den nächsten 6 Monaten · gestrichelte Linie = 5 % Anteil",
+      "axisShare": "Anteil am Unternehmensumsatz (%)",
+      "axisRelative": "Schneller / langsamer als Unternehmen (Pp.)",
+      "tooltipRevenue": "Umsatz",
+      "tooltipShare": "Anteil",
+      "tooltipYoy": "YoY",
+      "tooltipRelative": "Relatives Wachstum",
+      "tooltipPipeline": "Gewichteter Pipeline (6 Monate)",
+      "tooltipMargin": "Bruttomarge",
+      "newCustomerNote": "Neue Kunden, kein Umsatz im Vorjahr – von Quadranten ausgeschlossen"
+    }
+  }
+}

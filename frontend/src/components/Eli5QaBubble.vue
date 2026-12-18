@@ -4,6 +4,7 @@ import { useI18n } from 'vue-i18n'
 import echarts from '../echarts-setup'
 import EChart from './EChart.vue'
 import { cssVar } from '../utils/cssVar'
+import { formatFraction, formatInt, formatAxisPct } from '../utils/format'
 
 const props = defineProps({
   points: { type: Array, default: () => [] },
@@ -68,7 +69,7 @@ const shipmentRange = computed(() => {
 })
 
 function fmtPct(v, digits = 3) {
-  return `${(v * 100).toFixed(digits)}%`
+  return formatFraction(v, digits)
 }
 
 const chartOption = computed(() => {
@@ -91,7 +92,7 @@ const chartOption = computed(() => {
       trigger: 'item',
       formatter: (p) => {
         const pt = p.data._point
-        return `${pt.display_name} · RMA ${fmtPct(pt.rma_rate)} · DOA ${fmtPct(pt.doa_rate)} · ${t('eli5.qaBubble.tooltipShipment')} ${(pt.total_shipment_qty || 0).toLocaleString()} ${t('eli5.qaBubble.tooltipUnit')}`
+        return `${pt.display_name} · RMA ${fmtPct(pt.rma_rate)} · DOA ${fmtPct(pt.doa_rate)} · ${t('eli5.qaBubble.tooltipShipment')} ${formatInt(pt.total_shipment_qty || 0)} ${t('eli5.qaBubble.tooltipUnit')}`
       },
     },
     xAxis: {
@@ -101,7 +102,7 @@ const chartOption = computed(() => {
       nameGap: 28,
       nameTextStyle: { color: cssVar('--text-muted'), fontSize: 12 },
       min: 0,
-      axisLabel: { color: axisLabelColor, fontSize: 10, formatter: (v) => `${v}%` },
+      axisLabel: { color: axisLabelColor, fontSize: 10, formatter: (v) => formatAxisPct(v) },
       axisLine: { lineStyle: { color: axisLineColor } },
       splitLine: { lineStyle: { color: splitLineColor } },
     },
@@ -112,7 +113,7 @@ const chartOption = computed(() => {
       nameGap: 40,
       nameTextStyle: { color: cssVar('--text-muted'), fontSize: 12 },
       min: 0,
-      axisLabel: { color: axisLabelColor, fontSize: 10, formatter: (v) => `${v}%` },
+      axisLabel: { color: axisLabelColor, fontSize: 10, formatter: (v) => formatAxisPct(v) },
       axisLine: { lineStyle: { color: axisLineColor } },
       splitLine: { lineStyle: { color: splitLineColor } },
     },

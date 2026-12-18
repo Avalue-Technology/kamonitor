@@ -1,6 +1,7 @@
 <script setup>
 import { ref, computed, onUnmounted, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
+import { formatNum } from '../utils/format'
 import { useEndpointAvailable } from '../composables/useEndpointAvailable'
 
 const { t } = useI18n()
@@ -51,8 +52,8 @@ async function run() {
 const label = computed(() => {
   if (available.value === null) return t('regenerateButton.labelDefault')
   if (available.value === false) return t('regenerateButton.labelNotWired')
-  if (state.value === STATE.RUNNING) return t('regenerateButton.labelRunning', { elapsed: elapsedS.value.toFixed(1) })
-  if (state.value === STATE.DONE) return t('regenerateButton.labelDone', { elapsed: elapsedS.value.toFixed(1) })
+  if (state.value === STATE.RUNNING) return t('regenerateButton.labelRunning', { elapsed: formatNum(elapsedS.value, 1) })
+  if (state.value === STATE.DONE) return t('regenerateButton.labelDone', { elapsed: formatNum(elapsedS.value, 1) })
   if (state.value === STATE.ERROR) return t('regenerateButton.labelError')
   return t('regenerateButton.labelDefault')
 })

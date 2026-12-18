@@ -30,19 +30,20 @@ const SUMMARY_LANG_OPTIONS = [
   { value: 'en', label: 'EN' },
   { value: 'ja', label: '日本語' },
   { value: 'ko', label: '한국어' },
+  { value: 'de', label: 'Deutsch' },
 ]
 function onSummaryLangChange(event) {
   setSummaryLangOverride(event.target.value)
 }
 
-const AI_TRANSLATION_NOTE = { ja: 'AI翻訳・参考情報です', ko: 'AI 번역, 참고용입니다' }
+const AI_TRANSLATION_NOTE = { ja: 'AI翻訳・参考情報です', ko: 'AI 번역, 참고용입니다', de: 'KI-Übersetzung, nur zur Orientierung' }
 const aiTranslationNoteText = computed(() => AI_TRANSLATION_NOTE[props.narrative?.lang] || '')
 
-const SUMMARY_LANG_NATIVE_LABEL = { ja: '日本語', ko: '한국어' }
+const SUMMARY_LANG_NATIVE_LABEL = { ja: '日本語', ko: '한국어', de: 'Deutsch' }
 const fallbackNoteText = computed(() => {
   const requested = summaryLang.value
   const actual = props.narrative?.lang
-  if (!actual || !['ja', 'ko'].includes(requested) || actual === requested) return ''
+  if (!actual || !['ja', 'ko', 'de'].includes(requested) || actual === requested) return ''
   const actualLabel = t(actual === 'en' ? 'eli5.aiCard.langNameEn' : 'eli5.aiCard.langNameZhTW')
   return t('eli5.aiCard.summaryLangFallbackNote', {
     requested: SUMMARY_LANG_NATIVE_LABEL[requested],

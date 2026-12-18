@@ -1,0 +1,398 @@
+{
+  "TYPE_LABELS": {
+    "odm": "ODM-Projekt",
+    "standard": "Standardprodukt"
+  },
+  "SCENARIOS": {
+    "S0": {
+      "odm": {
+        "title": "Neukunde — noch kein Umsatzziel zum Vergleich",
+        "action": "Diesjährigen Umsatz als Basis für nächstes Ziel verwenden"
+      },
+      "standard": {
+        "title": "Neukunde — noch kein Umsatzziel zum Vergleich",
+        "action": "Diesjährigen Umsatz als Basis für nächstes Ziel verwenden"
+      }
+    },
+    "S1": {
+      "odm": {
+        "title": "Beide Ziele dieses Jahres erreicht",
+        "action": "Niveau halten — Erhöhung der nächsten Ziele prüfen"
+      },
+      "standard": {
+        "title": "Beide Ziele dieses Jahres erreicht",
+        "action": "Niveau halten — Erhöhung der nächsten Ziele prüfen"
+      }
+    },
+    "S2": {
+      "odm": {
+        "title": "Umsatzziel erreicht, Marge verfehlt",
+        "action": "Hauptgrund für die Lücke mit Vertrieb abklären"
+      },
+      "standard": {
+        "title": "Umsatzziel erreicht, Marge verfehlt",
+        "action": "Hauptgrund für die Lücke mit Vertrieb abklären"
+      }
+    },
+    "S3": {
+      "odm": {
+        "title": "Marge gehalten, Umsatz verfehlt",
+        "action": "Hauptgrund für die Lücke mit Vertrieb abklären"
+      },
+      "standard": {
+        "title": "Marge gehalten, Umsatz verfehlt",
+        "action": "Hauptgrund für die Lücke mit Vertrieb abklären"
+      }
+    },
+    "S4": {
+      "odm": {
+        "title": "Beide Ziele dieses Jahres verfehlt",
+        "action": "Hauptgrund für die Lücke mit Vertrieb abklären"
+      },
+      "standard": {
+        "title": "Beide Ziele dieses Jahres verfehlt",
+        "action": "Hauptgrund für die Lücke mit Vertrieb abklären"
+      }
+    },
+    "A": {
+      "odm": {
+        "title": "Auftragsanzahl gestiegen, Gesamtumsatz nicht im gleichen Maß",
+        "action": "Prüfen, ob Preissenkungen die Marge beeinträchtigt haben"
+      },
+      "standard": {
+        "title": "Auftragsanzahl gestiegen, Gesamtumsatz nicht im gleichen Maß",
+        "action": "Prüfen, ob Wettbewerber Marktanteile gewinnen, und Marge bestätigen"
+      }
+    },
+    "B": {
+      "odm": {
+        "title": "Auftragsanzahl gesunken, Gesamtumsatz gestiegen",
+        "action": "Nächstes Projekt sicherstellen"
+      },
+      "standard": {
+        "title": "Auftragsanzahl gesunken, Gesamtumsatz gestiegen",
+        "action": "Prüfen, ob Aufträge nicht zu stark konzentriert sind"
+      }
+    },
+    "C": {
+      "odm": {
+        "title": "Aufträge dürften in den nächsten sechs Monaten ausbleiben",
+        "action": "Nächstes Projekt jetzt verhandeln, sonst droht Stillstand in sechs Monaten"
+      },
+      "standard": {
+        "title": "Nachfrage dürfte in den nächsten sechs Monaten sinken",
+        "action": "Pipeline jetzt aufbauen, sonst droht Stillstand in sechs Monaten"
+      }
+    },
+    "D": {
+      "odm": {
+        "title": "Neue Volumenswelle steht bevor",
+        "action": "Abschlusszeitpunkte der neuen Projekte verfolgen und Produktion bei hohem Volumen informieren"
+      },
+      "standard": {
+        "title": "Pipeline wächst",
+        "action": "Abschlusszeitpunkte der Geschäfte verfolgen und Produktion bei hohem Volumen informieren"
+      }
+    },
+    "E": {
+      "odm": {
+        "title": "Aufträge häufen sich, Lieferungen bleiben aus",
+        "action": "Liefertermine und Materialstatus mit der Produktion abgleichen und klare Erwartungen beim Kunden setzen"
+      },
+      "standard": {
+        "title": "Aufträge häufen sich, Lieferungen bleiben aus",
+        "action": "Liefertermine und Materialstatus mit der Produktion abgleichen und klare Erwartungen beim Kunden setzen"
+      }
+    },
+    "F": {
+      "odm": {
+        "title": "Bisherige Aufträge werden in großem Umfang ausgeliefert",
+        "action": "Status des Folgeprojekts bestätigen, damit die Linie nach Auslieferung nicht leerläuft"
+      },
+      "standard": {
+        "title": "Bestandsauftrag wird abgearbeitet, keine neuen Aufträge als Ersatz",
+        "action": "Geschäft nach Abwicklung des Bestands bestätigen und Produktion vor Überbestellung warnen"
+      }
+    },
+    "G": {
+      "odm": {
+        "title": "Beide Seiten entwickeln sich synchron, keine Auffälligkeiten",
+        "action": ""
+      },
+      "standard": {
+        "title": "Beide Seiten entwickeln sich synchron, keine Auffälligkeiten",
+        "action": ""
+      }
+    },
+    "H": {
+      "odm": {
+        "title": "Aufträge und Umsatz wachsen gemeinsam",
+        "action": "Treiber-Modelle identifizieren und nächstjähriges Ziel entsprechend anpassen"
+      },
+      "standard": {
+        "title": "Aufträge und Umsatz wachsen gemeinsam",
+        "action": "Treiber-Modelle identifizieren und nächstjähriges Ziel entsprechend anpassen"
+      }
+    },
+    "I": {
+      "odm": {
+        "title": "Aufträge und Umsatz sinken gemeinsam",
+        "action": "Prüfen, ob das Projekt ohne Nachfolge beendet wurde"
+      },
+      "standard": {
+        "title": "Aufträge und Umsatz sinken gemeinsam",
+        "action": "Prüfen, ob ein Wettbewerber übernommen hat"
+      }
+    },
+    "J": {
+      "odm": {
+        "title": "Die meisten angegangenen Deals wurden nicht gewonnen",
+        "action": "Häufigster Verlustgrund ist „{reason}“ – vor dem nächsten Angebot beheben"
+      },
+      "standard": {
+        "title": "Die meisten angegangenen Deals wurden nicht gewonnen",
+        "action": "Häufigster Verlustgrund ist „{reason}“ – vor dem nächsten Angebot beheben"
+      }
+    },
+    "K": {
+      "odm": {
+        "title": "Gewonnene Deals übersteigen verlorene deutlich",
+        "action": "Trend beibehalten und prüfen, ob gewonnene Deals planmäßig in Aufträge übergehen"
+      },
+      "standard": {
+        "title": "Gewonnene Deals übersteigen verlorene deutlich",
+        "action": "Trend beibehalten und prüfen, ob gewonnene Deals planmäßig in Aufträge übergehen"
+      }
+    },
+    "L": {
+      "odm": {
+        "title": "Gewinne und Verluste sind ausgeglichen",
+        "action": "Häufigster Verlustgrund ist „{reason}“ – vor dem nächsten Deal beheben"
+      },
+      "standard": {
+        "title": "Gewinne und Verluste sind ausgeglichen",
+        "action": "Häufigster Verlustgrund ist „{reason}“ – vor dem nächsten Deal beheben"
+      }
+    },
+    "M": {
+      "odm": {
+        "title": "Auftragsvolumen steigt, pünktliche Lieferung leidet",
+        "action": "Produktion nach Engpässen bei Kapazität oder Material fragen und Erwartungen beim Kunden klären – interner Handlungsbedarf"
+      },
+      "standard": {
+        "title": "Auftragsvolumen steigt, aber die termingerechte Lieferung verschlechtert sich",
+        "action": "Mit Produktion prüfen, welche Modelle durch Kapazität oder Materialengpässe blockiert sind, und Kundenerwartungen anpassen – dies ist ein internes Problem"
+      }
+    },
+    "N": {
+      "odm": {
+        "title": "Auftragsvolumen sinkt, und die termingerechte Lieferung verschlechtert sich ebenfalls",
+        "action": "Mit Produktion zusammenarbeiten, um die Liefertermine einzuhalten – dies darf nicht zum Grund für den nächsten Auftragsverlust werden"
+      },
+      "standard": {
+        "title": "Auftragsvolumen sinkt, und die termingerechte Lieferung verschlechtert sich ebenfalls",
+        "action": "Mit Produktion zusammenarbeiten, um die Liefertermine einzuhalten – dies darf nicht zum Grund für den nächsten Auftragsverlust werden"
+      }
+    },
+    "P": {
+      "odm": {
+        "title": "Auftragsvolumen bleibt stabil, aber die termingerechte Lieferung verschlechtert sich",
+        "action": "Volumen unverändert, aber Liefertermine rutschen – mit Produktionsplanung prüfen, ob Kapazität oder Material der Engpass ist; dies ist ein internes Problem"
+      },
+      "standard": {
+        "title": "Auftragsvolumen bleibt stabil, aber die termingerechte Lieferung verschlechtert sich",
+        "action": "Volumen unverändert, aber Liefertermine rutschen – mit Produktionsplanung prüfen, ob Kapazität oder Material der Engpass ist; dies ist ein internes Problem"
+      }
+    },
+    "O": {
+      "odm": {
+        "title": "Termingerechte Lieferung schwankt nur geringfügig",
+        "action": "Niveau halten – dies ist die Grundlage für Folgeaufträge"
+      },
+      "standard": {
+        "title": "Termingerechte Lieferung schwankt nur geringfügig",
+        "action": "Niveau halten – dies ist die Grundlage für Folgeaufträge"
+      }
+    },
+    "NA": {
+      "odm": {
+        "title": "Keine Daten für den Vorjahreszeitraum, kein Vergleich möglich",
+        "action": ""
+      },
+      "standard": {
+        "title": "Keine Daten für den Vorjahreszeitraum, kein Vergleich möglich",
+        "action": ""
+      }
+    }
+  },
+  "ORDERS_REVENUE_TITLES": {
+    "B": {
+      "('down', 'up')": "Auftragsanzahl sinkt, aber der Gesamtumsatz wächst",
+      "('down', 'flat')": "Auftragsanzahl sinkt, Gesamtumsatz bleibt nahezu stabil",
+      "('down', 'down')": "Aufträge und Umsatz sinken, Umsatz jedoch weniger stark",
+      "('flat', 'up')": "Auftragsanzahl bleibt nahezu stabil, Gesamtumsatz wächst",
+      "('up', 'up')": "Aufträge und Umsatz wachsen, Umsatz wächst stärker"
+    },
+    "A": {
+      "('up', 'down')": "Auftragsanzahl steigt, aber der Gesamtumsatz sinkt",
+      "('up', 'flat')": "Auftragsanzahl steigt, aber der Gesamtumsatz wächst nicht entsprechend",
+      "('up', 'up')": "Aufträge und Umsatz wachsen, Umsatz jedoch langsamer",
+      "('flat', 'down')": "Auftragsanzahl bleibt nahezu stabil, aber der Gesamtumsatz sinkt",
+      "('down', 'down')": "Aufträge und Umsatz sinken, Umsatz jedoch stärker"
+    }
+  },
+  "ORDERS_SHIPMENTS_TITLES": {
+    "H": {
+      "odm": {
+        "*": "Aufträge und Lieferungen wachsen gemeinsam"
+      },
+      "standard": {
+        "*": "Aufträge und Lieferungen wachsen gemeinsam"
+      }
+    },
+    "I": {
+      "odm": {
+        "*": "Aufträge und Lieferungen sinken gemeinsam"
+      },
+      "standard": {
+        "*": "Aufträge und Lieferungen sinken gemeinsam"
+      }
+    },
+    "E": {
+      "odm": {
+        "('up', 'down')": "Aufträge steigen, Lieferungen stagnieren",
+        "('flat', 'down')": "Auftragsvolumen stabil, Lieferungen sinken",
+        "('up', 'flat')": "Aufträge steigen, Lieferungen hinken hinterher",
+        "('up', 'up')": "Aufträge und Lieferungen steigen, Lieferungen hinken hinterher",
+        "('down', 'down')": "Aufträge und Lieferungen sinken, Lieferungen stärker"
+      },
+      "standard": {
+        "('up', 'down')": "Aufträge steigen, Lieferungen stagnieren",
+        "('flat', 'down')": "Auftragsvolumen stabil, Lieferungen sinken",
+        "('up', 'flat')": "Aufträge steigen, Lieferungen hinken hinterher",
+        "('up', 'up')": "Aufträge und Lieferungen steigen, Lieferungen hinken hinterher",
+        "('down', 'down')": "Aufträge und Lieferungen sinken, Lieferungen stärker"
+      }
+    },
+    "F": {
+      "standard": {
+        "('down', 'up')": "Rückstand wird abgearbeitet, keine neuen Aufträge",
+        "('down', 'flat')": "Rückstand wird abgearbeitet, keine neuen Aufträge",
+        "('down', 'down')": "Rückstand wird abgearbeitet, keine neuen Aufträge",
+        "('flat', 'up')": "Auftragsvolumen stabil, Lieferungen steigen",
+        "('up', 'up')": "Aufträge steigen, Lieferungen steigen stärker"
+      },
+      "odm": {
+        "('down', 'up')": "Bestehende Aufträge werden in großem Umfang geliefert",
+        "('flat', 'up')": "Bestehende Aufträge werden in großem Umfang geliefert",
+        "('down', 'flat')": "Bestehende Aufträge werden geliefert, neue Aufträge nehmen ab",
+        "('down', 'down')": "Aufträge und Lieferungen sinken, Lieferungen weniger stark",
+        "('up', 'up')": "Aufträge steigen, Lieferungen steigen stärker"
+      }
+    }
+  },
+  "ORDERS_SHIPMENTS_ACTIONS": {
+    "H": {
+      "odm": "Lieferplan mit Produktion teilen und Kapazität bestätigen",
+      "standard": "Lieferplan mit Produktion teilen und Versorgung bestätigen"
+    },
+    "I": {
+      "odm": "Produktion über sinkendes Lieferaufkommen informieren, um Überbestände zu vermeiden",
+      "standard": "Produktion über sinkendes Lieferaufkommen informieren, um Überbestände zu vermeiden"
+    }
+  },
+  "CLUE_QUESTIONS": {
+    "pipeline_vs_orders": [
+      {
+        "id": "meaning",
+        "text": "Wie viel wird in den nächsten sechs Monaten eintreffen?"
+      },
+      {
+        "id": "conversion",
+        "text": "Wie viel dieser Pipeline wird tatsächlich zu Aufträgen?"
+      }
+    ],
+    "won_vs_lost": [
+      {
+        "id": "deal_size",
+        "text": "Werden die großen oder die kleinen Aufträge verloren?"
+      },
+      {
+        "id": "loss_reasons",
+        "text": "Haben die Verluste eine gemeinsame Ursache?"
+      }
+    ],
+    "orders_vs_shipments": [
+      {
+        "id": "meaning",
+        "text": "Was bedeutet das für zukünftige Lieferungen?"
+      },
+      {
+        "id": "since_when",
+        "text": "War das immer so oder ist es erst kürzlich passiert?"
+      }
+    ],
+    "orders_vs_revenue": [
+      {
+        "id": "aov_driver",
+        "text": "Sind die Aufträge größer, weil mehr gekauft, mehr gezahlt oder andere Modelle bestellt werden?"
+      },
+      {
+        "id": "margin",
+        "text": "Hat sich die Marge entsprechend verändert?"
+      }
+    ],
+    "orders_vs_ontime": [
+      {
+        "id": "late_count",
+        "text": "Wie viele Aufträge waren verspätet und um wie viel?"
+      },
+      {
+        "id": "late_revenue",
+        "text": "Wie haben sich die verspäteten Lieferungen auf den Umsatzzeitpunkt ausgewirkt?"
+      }
+    ]
+  },
+  "PHASE_LABELS": {
+    "Feasibility evaluation": "Machbarkeitsphase",
+    "Proposal": "Angebotsphase",
+    "Sampling": "Musterphase",
+    "Close": "Abschlussphase"
+  },
+  "SCORECARD_GAP_DISPLAY": {
+    "S0": "Kein Umsatzziel zum Vergleich",
+    "S1": "Beide Ziele erreicht",
+    "S2": "Ein Ziel erreicht, eines verfehlt",
+    "S3": "Ein Ziel erreicht, eines verfehlt",
+    "S4": "Beide Ziele verfehlt"
+  },
+  "CHAIN_LABELS": {
+    "orders_count": "Auftragsanzahl",
+    "revenue": "Umsatz",
+    "shipments_count": "Lieferanzahl",
+    "ontime_rate": "Liefertreue",
+    "pipeline_6m": "Pipeline (nächste 6 Monate)",
+    "orders_6m": "Aufträge (letzte 6 Monate)",
+    "won": "Gewonnene Aufträge",
+    "lost": "Verlorene Aufträge",
+    "revenue_achievement": "Umsatzziel-Erreichung",
+    "gross_margin": "Bruttomarge",
+    "hit": "Ziel erreicht",
+    "not_hit": "Ziel verfehlt",
+    "revenue_ttm": "Umsatz dieses Jahr",
+    "no_target": "Neukunde, noch kein Zielwert",
+    "avg_order_value": "Ø. Bestellwert"
+  },
+  "PERIOD_LABELS": {
+    "prev": "Vorjahr",
+    "cur": "Laufendes Jahr"
+  },
+  "METRIC_LABEL": {
+    "DOA": "DOA-Quote",
+    "RMA": "RMA-Quote",
+    "CFQR": "CFQR-Anzahl",
+    "FPY": "FPY",
+    "Repair": "Reparaturquote"
+  },
+  "EXCLUDED_NOTE": "Kunden mit weniger als 1.000 Stück Lieferung werden nicht in das Bubble-Chart aufgenommen (ein einzelner Fall würde das Verhältnis erheblich verzerren)."
+}

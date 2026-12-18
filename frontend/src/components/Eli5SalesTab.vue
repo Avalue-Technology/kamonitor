@@ -5,6 +5,7 @@ import { getCustomerEli5, getCustomerNarrative, regenerateCustomerNarrative } fr
 import { useAsyncWatch } from '../composables/useAsync'
 import { useSummaryLang } from '../composables/useSummaryLang'
 import GapCard from './GapCard.vue'
+import { formatPeriod, formatAxisPct } from '../utils/format'
 import EmptyState from './EmptyState.vue'
 import Eli5AiCard from './Eli5AiCard.vue'
 
@@ -44,6 +45,7 @@ function ym(dateStr) {
   if (!dateStr) return ''
   const [y, m] = dateStr.slice(0, 7).split('-')
   if (locale.value.startsWith('en')) return `${EN_MONTHS[parseInt(m, 10) - 1]} ${y}`
+  if (locale.value === 'de') return formatPeriod(`${y}${m}`)
   return `${y}年${parseInt(m, 10)}月`
 }
 
@@ -53,7 +55,7 @@ const metaLine = computed(() => {
   if (!c || !w) return ''
   return t('eli5.salesTab.metaLine', {
     type: c.type_label,
-    pct: c.odm_share_pct,
+    pct: locale.value === 'de' ? formatAxisPct(c.odm_share_pct).replace(/\u00A0%$/, '') : c.odm_share_pct,
     start: ym(w.ttm_start),
     end: ym(w.ttm_end),
   })
@@ -160,6 +162,7 @@ const chainSteps = computed(() => (data.value?.chains || []).filter((c) => c.key
   justify-content: space-between;
   gap: 16px;
   margin-bottom: 14px;
+  flex-wrap: wrap;
 }
 
 .eli5-eyebrow {
@@ -181,7 +184,7 @@ const chainSteps = computed(() => (data.value?.chains || []).filter((c) => c.key
 .eli5-note {
   font-size: 12.5px;
   color: var(--e-muted);
-  white-space: nowrap;
+  white-space: normal;
 }
 
 .eli5-score {

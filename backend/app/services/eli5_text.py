@@ -1,13 +1,18 @@
 
+from . import numfmt
+
 DEFAULT_LANG = "zh-TW"
-_SUPPORTED_LANGS = ("zh-TW", "en")
+_SUPPORTED_LANGS = ("zh-TW", "en", "de")
 
 def normalize_lang(lang):
     if not lang:
         return DEFAULT_LANG
     if lang in _SUPPORTED_LANGS:
         return lang
-    return "en" if lang.lower().startswith("en") else DEFAULT_LANG
+    low = lang.lower()
+    if low.startswith("de"):
+        return "de"
+    return "en" if low.startswith("en") else DEFAULT_LANG
 
 TYPE_LABELS = {
     "zh-TW": {
@@ -531,6 +536,10 @@ PHASE_LABELS = {
 }
 
 def phase_label(lang, phase):
+    if lang == "de":
+        if phase:
+            return phase
+        return "Phase ohne Zuordnung"
     labels = PHASE_LABELS.get(lang, PHASE_LABELS[DEFAULT_LANG])
     if phase in labels:
         return labels[phase]
@@ -601,56 +610,86 @@ def _points(pp):
     return "1 point" if float(pp) == 1 else f"{pp} points"
 
 def gap_pp_sentence(lang, faster_label, pp):
+    if lang == "de":
+        return f"{faster_label} liegt um {numfmt.de_number(pp)}{numfmt.NB}Pp. vorn"
     if lang == "en":
         return f"{faster_label} is ahead by {_points(pp)}"
     return f"{faster_label}快 {pp} 個百分點"
 
 def ontime_flat_sentence(lang):
+    if lang == "de":
+        return "Liefertreue unverändert gegenüber dem Vorjahr"
     return "On-time rate is unchanged from last year" if lang == "en" else "準交率跟去年一樣"
 
 def ontime_worse_sentence(lang, pp):
+    if lang == "de":
+        return f"Liefertreue um {numfmt.de_number(pp)}{numfmt.NB}Pp. gesunken"
     return f"On-time rate dropped {_points(pp)}" if lang == "en" else f"準交率掉了 {pp} 個百分點"
 
 def ontime_better_sentence(lang, pp):
+    if lang == "de":
+        return f"Liefertreue um {numfmt.de_number(pp)}{numfmt.NB}Pp. gestiegen"
     return f"On-time rate improved {_points(pp)}" if lang == "en" else f"準交率進步了 {pp} 個百分點"
 
 def ontime_move_display(lang, prev_display, cur_display, pct_display):
+    if lang == "de":
+        return f"{prev_display} → {cur_display} ({pct_display})"
     if lang == "en":
         return f"{prev_display} → {cur_display} ({pct_display})"
     return f"{prev_display} → {cur_display}（{pct_display}）"
 
 def revenue_detail_sentence(lang, cur_display, target_display):
+    if lang == "de":
+        return f"Dieses Jahr {cur_display}, Ziel {target_display}"
     if lang == "en":
         return f"This year {cur_display}, target {target_display}"
     return f"今年 {cur_display}，目標 {target_display}"
 
 def margin_gap_sentence(lang, hit, abs_diff):
+    if lang == "de":
+        diff = f"{numfmt.de_number(abs_diff)}{numfmt.NB}Pp."
+        return f"{diff} über Ziel" if hit else f"{diff} unter Ziel"
     if lang == "en":
         return f"{_points(abs_diff)} above target" if hit else f"{_points(abs_diff)} below target"
     return f"高出 {abs_diff} 個百分點" if hit else f"差 {abs_diff} 個百分點"
 
 def margin_target_caption(lang, target_display):
+    if lang == "de":
+        return f"Ziel {target_display}"
     return f"Target {target_display}" if lang == "en" else f"目標 {target_display}"
 
 def revenue_achievement_display(lang, revenue_detail, achievement_pct):
+    if lang == "de":
+        return f"{revenue_detail}, {numfmt.de_number(achievement_pct)}{numfmt.NB}% erreicht"
     if lang == "en":
         return f"{revenue_detail}, {achievement_pct}% achieved"
     return f"{revenue_detail}，達成 {achievement_pct}%"
 
 def margin_display_sentence(lang, margin_actual_display, margin_target_display, margin_detail):
+    if lang == "de":
+        return f"{margin_actual_display} (Ziel {margin_target_display}), {margin_detail}"
     if lang == "en":
         return f"{margin_actual_display} (target {margin_target_display}), {margin_detail}"
     return f"{margin_actual_display}（目標 {margin_target_display}），{margin_detail}"
 
 def pipeline_ratio_sentence(lang, ratio):
+    if lang == "de":
+        return f"{numfmt.de_number(ratio)}× der letzten Aufträge"
     return f"{ratio}x recent orders" if lang == "en" else f"是近期訂單的 {ratio} 倍"
 
 def ratio_multiplier_display(lang, ratio):
+    if lang == "de":
+        return f"{numfmt.de_number(ratio)}×"
     return f"{ratio}x" if lang == "en" else f"{ratio} 倍"
 
 def days_open_display(lang, days):
     if days is None:
+        if lang == "de":
+            return "Noch nicht begonnen"
         return "Not started yet" if lang == "en" else "尚未開始"
+    if lang == "de":
+        unit = "Tag" if days == 1 else "Tage"
+        return f"{numfmt.de_number(days)} {unit}"
     if lang == "en":
         unit = "day" if days == 1 else "days"
         return f"{days} {unit}"
@@ -661,18 +700,33 @@ _COUNT_UNIT_EN = {"orders": "order", "shipments": "shipment"}
 def count_display(lang, n, kind):
     if n is None:
         return "—"
+    if lang == "de":
+        if kind == "orders":
+            unit = "Auftrag" if n == 1 else "Aufträge"
+        elif kind == "shipments":
+            unit = "Lieferung" if n == 1 else "Lieferungen"
+        else:
+            unit = kind
+        return f"{numfmt.de_number(n)} {unit}"
     if lang == "en":
         unit = _COUNT_UNIT_EN.get(kind, kind)
         return f"{n:,} {unit}" if n == 1 else f"{n:,} {unit}s"
     return f"{n:,} 筆"
 
 def lost_count_vs_amount_sentence(lang, lost_n, count_pct, amount_pct):
+    if lang == "de":
+        noun = "Opportunity" if lost_n == 1 else "Opportunities"
+        return (f"{numfmt.de_number(lost_n)} {noun} verloren "
+                f"({numfmt.de_number(count_pct)}{numfmt.NB}% der Opportunities), "
+                f"{numfmt.de_number(amount_pct)}{numfmt.NB}% des Werts")
     if lang == "en":
         noun = "deal" if lost_n == 1 else "deals"
         return f"{lost_n} {noun} lost ({count_pct}% of deals), {amount_pct}% of value"
     return f"輸掉 {lost_n} 件（佔件數 {count_pct}%），金額佔 {amount_pct}%"
 
 def won_lost_chart_note(lang):
+    if lang == "de":
+        return "Wert der in den letzten 2 Jahren abgeschlossenen Opportunities – kein Umsatz"
     if lang == "en":
         return "Opportunity value closed over the last 2 years — not revenue"
     return "近兩年結案商機的預期金額，不是營收"
@@ -680,22 +734,32 @@ def won_lost_chart_note(lang):
 UNKNOWN_REASON_DOMINANT_RATIO = 0.5
 
 def unrecorded_reason_action(lang):
+    if lang == "de":
+        return ("Mindestens die Hälfte der verlorenen Opportunities hat keinen erfassten Grund — "
+                "Verlustgründe zuerst nachtragen")
     if lang == "en":
         return ("Half or more of the lost deals have no reason recorded — "
                 "get the loss reasons filled in before reading into this")
     return "一半以上的輸單系統沒記原因，先把敗因補齊再談"
 
 def tied_reason_action(lang):
+    if lang == "de":
+        return ("Kein einzelner Verlustgrund dominiert — Fälle einzeln durchgehen "
+                "und vor dem nächsten Abschluss einen Punkt finden, der sich beheben lässt")
     if lang == "en":
         return "No single loss reason dominates — go case by case and find one thing to fix before the next deal"
     return "敗因分散，逐案看輸單，找出下一案能先補的一點"
 
 def customer_type_summary_sentence(lang, type_label, odm_share_pct):
+    if lang == "de":
+        return f"{type_label}, ODM-Anteil am Umsatz {numfmt.de_number(odm_share_pct)}{numfmt.NB}%"
     if lang == "en":
         return f"{type_label}, ODM accounts for {odm_share_pct}% of revenue"
     return f"{type_label}，ODM 佔營收 {odm_share_pct}%"
 
 def facts_line_sentence(lang, left_label, left_display, right_label, right_display, gap_display):
+    if lang == "de":
+        return f"{left_label}: {left_display}, {right_label}: {right_display}, {gap_display}"
     if lang == "en":
         return f"{left_label}: {left_display}, {right_label}: {right_display}, {gap_display}"
     return f"{left_label} {left_display}，{right_label} {right_display}，{gap_display}"
@@ -723,6 +787,34 @@ EXCLUDED_NOTE = {
 }
 
 def count_unit(lang, n):
+    if lang == "de":
+        return f"{numfmt.de_number(n)} Fall" if n == 1 else f"{numfmt.de_number(n)} Fälle"
     if lang == "en":
         return f"{n} case" if n == 1 else f"{n} cases"
     return f"{n} 件"
+
+def _overlay(en, de):
+    if isinstance(en, dict):
+        de = de if isinstance(de, dict) else {}
+        return {k: _overlay(v, de.get(k if isinstance(k, str) else str(k))) for k, v in en.items()}
+    if isinstance(en, list):
+        de = de if isinstance(de, list) and len(de) == len(en) else [None] * len(en)
+        return [_overlay(v, d) for v, d in zip(en, de)]
+    return de if isinstance(de, str) and de else en
+
+def _load_de_tables():
+    import json
+    import os
+
+    path = os.path.join(os.path.dirname(os.path.abspath(__file__)), "eli5_text_de.json")
+    data = {}
+    if os.path.exists(path):
+        with open(path, encoding="utf-8") as f:
+            data = json.load(f)
+    for name in ("TYPE_LABELS", "SCENARIOS", "ORDERS_REVENUE_TITLES", "ORDERS_SHIPMENTS_TITLES",
+                 "ORDERS_SHIPMENTS_ACTIONS", "CLUE_QUESTIONS", "PHASE_LABELS", "SCORECARD_GAP_DISPLAY",
+                 "CHAIN_LABELS", "PERIOD_LABELS", "METRIC_LABEL", "EXCLUDED_NOTE"):
+        table = globals()[name]
+        table["de"] = _overlay(table["en"], data.get(name))
+
+_load_de_tables()

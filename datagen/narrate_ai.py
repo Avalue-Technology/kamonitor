@@ -11,7 +11,7 @@ import time
 from collections import Counter, defaultdict
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
-from db import get_crm_connection
+from db import get_showcase_connection
 from llm import complete, LLMError, LLM_MODEL, _CHAT_COMPLETIONS_URL
 from narrate_text_utils import (
     clean_text, FORBIDDEN_RESIDUAL_RE_STRICT, _round_robin_assign, TAG_RE, parse_response,
@@ -94,7 +94,7 @@ def main():
 
     existing = set()
     if not args.force:
-        rows = be_db.query("SELECT erp_customer_id, narrative_type FROM kam_ai_narrative")
+        rows = be_db.query("SELECT erp_customer_id, narrative_type FROM ai_narrative")
         existing = {(r["erp_customer_id"], r["narrative_type"]) for r in rows}
 
     ok, fail = 0, 0
